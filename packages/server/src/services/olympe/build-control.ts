@@ -3,7 +3,9 @@ import {
 	applications,
 	compose,
 	deployments,
+	environments,
 	previewDeployments,
+	projects,
 } from "@dokploy/server/db/schema";
 import {
 	execAsync,
@@ -11,6 +13,8 @@ import {
 } from "@dokploy/server/utils/process/execAsync";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { quote } from "shell-quote";
+import { notifyOwners } from "./billing";
+import { isClientOrganization } from "./tenancy";
 
 export type DeploymentRef = {
 	applicationId?: string;
@@ -106,4 +110,55 @@ export const buildTimeoutMs = (env: Record<string, string | undefined>) => {
 	const minutes = Number.parseInt(env.OLYMPE_BUILD_TIMEOUT_MIN ?? "", 10);
 	if (Number.isFinite(minutes) && minutes >= 0) return minutes * 60_000;
 	return 30 * 60_000;
+};
+
+const serviceOf = async (ref: DeploymentRef) => {
+	let applicationId = ref.applicationId;
+	if (ref.previewDeploymentId) {
+		const preview = await db.query.previewDeployments.findFirst({
+			where: eq(
+				previewDeployments.previewDeploymentId,
+				ref.previewDeploymentId,
+			),
+			columns: { applicationId: true },
+		});
+		applicationId = preview?.applicationId;
+	}
+	const table = ref.composeId ? compose : applications;
+	const where = ref.composeId
+		? eq(compose.composeId, ref.composeId)
+		: applicationId
+			? eq(applications.applicationId, applicationId)
+			: undefined;
+	if (!where) return null;
+	const [row] = await db
+		.select({ name: table.name, organizationId: projects.organizationId })
+		.from(table)
+		.innerJoin(
+			environments,
+			eq(environments.environmentId, table.environmentId),
+		)
+		.innerJoin(projects, eq(projects.projectId, environments.projectId))
+		.where(where)
+		.limit(1);
+	return row ?? null;
+};
+
+// Clients learn by e-mail that Olympe stopped one of their builds.
+export const notifyClientOfTimeout = async (
+	ref: DeploymentRef,
+	minutes: number,
+) => {
+	const service = await serviceOf(ref);
+	if (!service || !isClientOrganization(service.organizationId)) return;
+	const name = service.name
+		.replace(/&/g, "&amp;")
+		.replace(/</g, "&lt;")
+		.replace(/>/g, "&gt;");
+	await notifyOwners(
+		service.organizationId,
+		`déploiement de ${service.name} arrêté`,
+		`<p>Le déploiement de <b>${name}</b> durait depuis plus de ${minutes} minutes : Olympe l'a arrêté pour libérer la file de build.</p>
+<p>Consultez son journal dans l'onglet Deployments pour voir où il bloquait, corrigez puis relancez le déploiement.</p>`,
+	);
 };

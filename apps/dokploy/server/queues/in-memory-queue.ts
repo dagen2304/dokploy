@@ -77,6 +77,13 @@ export const getDedupeKey = (data: DeploymentJob): string => {
 	return getGroup(data);
 };
 
+export type QueueState = {
+	partition: string;
+	active: number;
+	waiting: string[];
+	oldestWaitingSince: number | null;
+};
+
 /** Olympe: builds of one client organization share its plan's build slots. */
 export type TenantSlot = { key: string; limit: number };
 
@@ -213,11 +220,14 @@ export class InMemoryQueue {
 	}
 
 	/** Per partition: jobs running and waiting job ids in scheduling order. */
-	state(): { partition: string; active: number; waiting: string[] }[] {
+	state(): QueueState[] {
 		return [...this.partitions.entries()].map(([key, partition]) => ({
 			partition: key,
 			active: partition.active.length,
 			waiting: partition.waiting.map((job) => job.id),
+			oldestWaitingSince: partition.waiting.length
+				? Math.min(...partition.waiting.map((job) => job.timestamp))
+				: null,
 		}));
 	}
 

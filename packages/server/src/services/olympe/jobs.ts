@@ -13,6 +13,7 @@ import {
 	postgres,
 	projects,
 	redis,
+	server,
 } from "@dokploy/server/db/schema";
 import {
 	execAsync,
@@ -22,6 +23,7 @@ import { eq, inArray, lt } from "drizzle-orm";
 import { scheduleJob } from "node-schedule";
 import { quote } from "shell-quote";
 import { listTrash } from "../trash";
+import { runMonitoring } from "./alerts";
 import { notifyOwners, runBillingCycle } from "./billing";
 import { getOlympeConfig } from "./config";
 import { tenantServerId } from "./placement";
@@ -290,4 +292,22 @@ export const initOlympeJobs = () => {
 			console.error("[olympe] disk usage", error),
 		),
 	);
+	scheduleJob("olympe-monitoring", "*/5 * * * *", () =>
+		monitorServers().catch((error) =>
+			console.error("[olympe] monitoring", error),
+		),
+	);
+};
+
+export const monitorServers = async () => {
+	const names = new Map<string, string>();
+	const tenantServer = tenantServerId();
+	if (tenantServer) {
+		const row = await db.query.server.findFirst({
+			where: eq(server.serverId, tenantServer),
+			columns: { name: true },
+		});
+		if (row) names.set(tenantServer, row.name);
+	}
+	return runMonitoring(names);
 };
