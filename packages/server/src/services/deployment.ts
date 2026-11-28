@@ -46,7 +46,12 @@ import { findScheduleById } from "./schedule";
 import { findServerById, type Server } from "./server";
 import { findVolumeBackupById } from "./volume-backups";
 
-export type ServicePath = { href: string | null; label: string };
+export type ServicePath = {
+	href: string | null;
+	label: string;
+	name?: string;
+	projectName?: string;
+};
 
 export async function resolveServicePath(
 	orgId: string,
@@ -63,6 +68,8 @@ export async function resolveServicePath(
 			return {
 				href: `/dashboard/project/${app.environment.project.projectId}/environment/${app.environment.environmentId}/services/application/${app.applicationId}`,
 				label: "Application",
+				name: app.name,
+				projectName: app.environment.project.name,
 			};
 		}
 		if (composeId) {
@@ -73,6 +80,8 @@ export async function resolveServicePath(
 			return {
 				href: `/dashboard/project/${comp.environment.project.projectId}/environment/${comp.environment.environmentId}/services/compose/${comp.composeId}`,
 				label: "Compose",
+				name: comp.name,
+				projectName: comp.environment.project.name,
 			};
 		}
 	} catch {

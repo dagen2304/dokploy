@@ -33,6 +33,8 @@ interface DeploymentQueue {
 	run: () => Promise<void>;
 	removeWaiting: (predicate: (data: DeploymentJob) => boolean) => number;
 	clearWaiting: () => number;
+	remove: (id: string) => Promise<void>;
+	state: () => { partition: string; active: number; waiting: string[] }[];
 }
 
 const createNoopQueue = (): DeploymentQueue => ({
@@ -43,6 +45,8 @@ const createNoopQueue = (): DeploymentQueue => ({
 	run: () => Promise.resolve(),
 	removeWaiting: () => 0,
 	clearWaiting: () => 0,
+	remove: () => Promise.resolve(),
+	state: () => [],
 });
 
 const createInMemoryQueue = (): DeploymentQueue => {
@@ -71,6 +75,8 @@ const createInMemoryQueue = (): DeploymentQueue => {
 		run: () => queue.run(),
 		removeWaiting: (predicate) => queue.removeWaiting(predicate),
 		clearWaiting: () => queue.clearWaiting(),
+		remove: (id) => queue.remove(id),
+		state: () => queue.state(),
 	};
 };
 

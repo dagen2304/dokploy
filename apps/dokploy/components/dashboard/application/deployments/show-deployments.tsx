@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { QueuedDeployments } from "@/components/olympe/queued-deployments";
 import { AlertBlock } from "@/components/shared/alert-block";
 import { DateTooltip } from "@/components/shared/date-tooltip";
 import { DialogAction } from "@/components/shared/dialog-action";
@@ -262,6 +263,10 @@ export const ShowDeployments = ({
 							</div>
 						</div>
 					</div>
+				)}
+
+				{(type === "application" || type === "compose") && (
+					<QueuedDeployments id={id} type={type} />
 				)}
 
 				{isLoadingDeployments ? (

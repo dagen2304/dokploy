@@ -38,6 +38,13 @@ import {
 	deployments,
 	server,
 } from "@/server/db/schema";
+import type { DeploymentJob } from "@/server/queues/queue-types";
+import {
+	commitOf,
+	describeJobs,
+	type JobPlacement,
+	queueStatusFor,
+} from "@/server/queues/queue-view";
 import { myQueue } from "@/server/queues/queueSetup";
 import { fetchDeployApiJobs, type QueueJobRow } from "@/server/utils/deploy";
 import { createTRPCRouter, protectedProcedure, withPermission } from "../trpc";
@@ -134,7 +141,7 @@ export const deploymentRouter = createTRPCRouter({
 				),
 			})),
 		);
-		return jobs.filter((job) => {
+		const visible = jobs.filter((job) => {
 			const serviceId = String(
 				job.data?.applicationId ?? job.data?.composeId ?? "",
 			);
@@ -143,7 +150,48 @@ export const deploymentRouter = createTRPCRouter({
 				(accessedServices === null || accessedServices.includes(serviceId))
 			);
 		});
+		const placements = IS_CLOUD
+			? new Map()
+			: await describeJobs(
+					visible.map((job) => ({
+						id: job.id,
+						data: job.data as unknown as DeploymentJob,
+					})),
+				);
+		return visible.map((job) => ({
+			...job,
+			placement: (placements.get(job.id) ?? null) as JobPlacement | null,
+			commit: commitOf(job.data as unknown as DeploymentJob),
+		}));
 	}),
+
+	queueStatus: withPermission("deployment", "read").query(({ ctx }) =>
+		IS_CLOUD ? [] : queueStatusFor(ctx.session.activeOrganizationId),
+	),
+
+	cancelQueuedJob: protectedProcedure
+		.input(z.object({ jobId: z.string().min(1) }))
+		.mutation(async ({ input, ctx }) => {
+			const job = (await myQueue.getJobs(["waiting"])).find(
+				(item) => String(item.id) === input.jobId,
+			);
+			if (!job) {
+				throw new TRPCError({
+					code: "NOT_FOUND",
+					message: "Ce déploiement n'est plus en attente.",
+				});
+			}
+			const data = job.data as { applicationId?: string; composeId?: string };
+			const serviceId = data.applicationId ?? data.composeId;
+			if (!serviceId) {
+				throw new TRPCError({ code: "FORBIDDEN" });
+			}
+			await checkServicePermissionAndAccess(ctx, serviceId, {
+				deployment: ["cancel"],
+			});
+			await myQueue.remove(input.jobId);
+			return true;
+		}),
 
 	allByType: protectedProcedure
 		.input(apiFindAllByType)
