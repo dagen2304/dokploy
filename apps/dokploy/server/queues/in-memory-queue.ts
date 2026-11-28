@@ -212,6 +212,15 @@ export class InMemoryQueue {
 		return Promise.resolve(jobs);
 	}
 
+	/** Per partition: jobs running and waiting job ids in scheduling order. */
+	state(): { partition: string; active: number; waiting: string[] }[] {
+		return [...this.partitions.entries()].map(([key, partition]) => ({
+			partition: key,
+			active: partition.active.length,
+			waiting: partition.waiting.map((job) => job.id),
+		}));
+	}
+
 	/** Remove a single waiting job by id. Active jobs cannot be removed. */
 	remove(id: string): Promise<void> {
 		for (const partition of this.partitions.values()) {

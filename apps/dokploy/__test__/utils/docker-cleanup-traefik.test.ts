@@ -95,9 +95,10 @@ describe("docker cleanup keeps a stopped dokploy-traefik", () => {
 		const calls = scripts.flatMap((script) =>
 			runWithFakeDocker(script, { "dokploy-traefik": "false" }),
 		);
+		// Olympe keeps up to 10 GB of build cache in the "all" cleanup.
 		expect(calls).toEqual([
 			"image prune --all --force",
-			"builder prune --all --force",
+			"buildx prune --all --force --reserved-space 10gb",
 		]);
 	});
 });

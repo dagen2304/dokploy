@@ -6,11 +6,13 @@ import {
 	buildTimeoutMs,
 	stopDeploymentCommand,
 } from "@dokploy/server/services/olympe/build-control";
+import { keepBuildCacheCommand } from "@dokploy/server/utils/docker/utils";
 import { describe, expect, it } from "vitest";
 import {
 	getDedupeKey,
 	InMemoryQueue,
 } from "../../server/queues/in-memory-queue";
+import { commitOf } from "../../server/queues/queue-format";
 import type { DeploymentJob } from "../../server/queues/queue-types";
 
 const appJob = (applicationId: string, titleLog = "deploy"): DeploymentJob => ({
@@ -169,4 +171,37 @@ describe("stopDeploymentCommand", () => {
 		await wait(100);
 		expect(exited(runs[1]!)).toBe(true);
 	}, 30_000);
+});
+
+describe("queue state and commit", () => {
+	it("reports running jobs and the waiting order per server", async () => {
+		const queue = new InMemoryQueue({ resolveConcurrency: () => 1 });
+		queue.process(() => new Promise(() => {}));
+		const first = await queue.add(appJob("a"));
+		await wait(5);
+		const second = await queue.add(appJob("b"));
+		const third = await queue.add(appJob("c"));
+		expect(queue.state()).toEqual([
+			{ partition: "__local__", active: 1, waiting: [second.id, third.id] },
+		]);
+		expect(first.id).not.toBe(second.id);
+	});
+
+	it("reads the commit from the webhook description", () => {
+		expect(
+			commitOf({
+				...appJob("a", "fix: login"),
+				descriptionLog: "Hash: 0123456789abcdef",
+			}),
+		).toEqual({ message: "fix: login", hash: "0123456" });
+		expect(commitOf(appJob("a", "Manual deployment"))).toEqual({
+			message: "Manual deployment",
+			hash: null,
+		});
+	});
+
+	it("keeps a capped build cache during the daily cleanup", () => {
+		expect(keepBuildCacheCommand(10)).toContain("--reserved-space 10gb");
+		expect(keepBuildCacheCommand(10)).toContain("--keep-storage 10gb");
+	});
 });

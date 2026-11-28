@@ -89,6 +89,15 @@ export const SaveDockerProvider = ({ applicationId }: Props) => {
 									<FormControl>
 										<Input placeholder="node:16" {...field} />
 									</FormControl>
+									<a
+										href="/aide/deployer-une-image"
+										target="_blank"
+										rel="noreferrer"
+										className="text-xs text-muted-foreground underline underline-offset-4"
+										data-no-translate
+									>
+										Déployer une image publiée sur GHCR, sans build sur Olympe
+									</a>
 									<FormMessage />
 								</FormItem>
 							)}

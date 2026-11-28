@@ -373,9 +373,25 @@ export const getBuildCache = async (
  *
  * https://github.com/Dokploy/dokploy/pull/3267
  */
+// The daily "all" cleanup keeps recent build cache so the next builds are
+// fast: `system prune` would wipe it, and builders gets a size cap instead.
 const excludedCleanupAllCommands: (keyof typeof cleanupCommands)[] = [
 	"volumes",
+	"system",
 ];
+
+const buildCacheGb = () => {
+	const value = Number.parseInt(process.env.OLYMPE_BUILD_CACHE_GB ?? "", 10);
+	return Number.isFinite(value) && value >= 0 ? value : 10;
+};
+
+export const keepBuildCacheCommand = (gb = buildCacheGb()) =>
+	`docker buildx prune --all --force --reserved-space ${gb}gb || docker builder prune --all --force --keep-storage ${gb}gb`;
+
+const allCleanupCommand = (
+	key: keyof typeof cleanupCommands,
+	command: string,
+) => (key === "builders" ? keepBuildCacheCommand() : command);
 
 export const cleanupAll = async (serverId?: string) => {
 	for (const [key, command] of Object.entries(cleanupCommands) as [
@@ -385,10 +401,11 @@ export const cleanupAll = async (serverId?: string) => {
 		if (excludedCleanupAllCommands.includes(key)) continue;
 
 		try {
+			const step = allCleanupCommand(key, command);
 			if (serverId) {
-				await execAsyncRemote(serverId, dockerSafeExec(command));
+				await execAsyncRemote(serverId, dockerSafeExec(step));
 			} else {
-				await execAsync(dockerSafeExec(command));
+				await execAsync(dockerSafeExec(step));
 			}
 		} catch (error) {
 			console.error(
@@ -408,11 +425,12 @@ export const cleanupAllBackground = async (serverId?: string) => {
 			][]
 		)
 			.filter(([key]) => !excludedCleanupAllCommands.includes(key))
-			.map(async ([, command]) => {
+			.map(async ([key, command]) => {
+				const step = allCleanupCommand(key, command);
 				if (serverId) {
-					await execAsyncRemote(serverId, dockerSafeExec(command));
+					await execAsyncRemote(serverId, dockerSafeExec(step));
 				} else {
-					await execAsync(dockerSafeExec(command));
+					await execAsync(dockerSafeExec(step));
 				}
 			}),
 	)
