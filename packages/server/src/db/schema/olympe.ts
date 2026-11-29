@@ -129,6 +129,12 @@ export const olympeCounter = pgTable(
 	],
 );
 
+export const olympeComposeSetting = pgTable("olympe_compose_setting", {
+	composeId: text("compose_id").primaryKey(),
+	zeroDowntime: boolean("zero_downtime").notNull().default(false),
+	updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 export const olympeTenantRelations = relations(olympeTenant, ({ one }) => ({
 	plan: one(olympePlan, {
 		fields: [olympeTenant.planId],

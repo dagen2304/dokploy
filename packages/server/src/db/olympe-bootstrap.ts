@@ -89,6 +89,12 @@ CREATE TABLE IF NOT EXISTS "olympe_signup" (
 );
 
 CREATE INDEX IF NOT EXISTS "olympe_signup_ip_idx" ON "olympe_signup" ("ip", "created_at");
+
+CREATE TABLE IF NOT EXISTS "olympe_compose_setting" (
+	"compose_id" text PRIMARY KEY NOT NULL REFERENCES "compose"("composeId") ON DELETE CASCADE,
+	"zero_downtime" boolean DEFAULT false NOT NULL,
+	"updated_at" timestamp DEFAULT now() NOT NULL
+);
 `;
 
 type SeedPlan = {
