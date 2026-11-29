@@ -125,6 +125,7 @@ export const readComposeFile = async (compose: Compose) => {
 export const writeDomainsToCompose = async (
 	compose: ComposeWithMetadata,
 	domains: Domain[],
+	onSpec?: (spec: ComposeSpecification) => void,
 ) => {
 	try {
 		const composeConverted = await addDomainToCompose(compose, domains);
@@ -136,6 +137,7 @@ echo "❌ Error: Compose file not found";
 exit 1;
 			`;
 		}
+		onSpec?.(composeConverted);
 
 		const composeString = stringify(composeConverted, { lineWidth: 1000 });
 		const encodedContent = encodeBase64(composeString);

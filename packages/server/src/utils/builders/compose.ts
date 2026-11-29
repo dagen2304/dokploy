@@ -4,6 +4,13 @@ import type { InferResultType } from "@dokploy/server/types/with";
 import boxen from "boxen";
 import { quote } from "shell-quote";
 import { isolatedDockerConfig } from "../../services/olympe/docker-config";
+import {
+	applyStartFirst,
+	getZeroDowntime,
+	planRollout,
+	type RolloutPlan,
+	rolloutScript,
+} from "../../services/olympe/rollout";
 import { writeDomainsToCompose } from "../docker/domain";
 import {
 	encodeBase64,
@@ -32,15 +39,30 @@ export const getBuildComposeCommand = async (rawCompose: ComposeNested) => {
 		: "";
 	const exportEnvCommand = getExportEnvCommand(compose);
 	const dockerConfig = await isolatedDockerConfig(compose);
+	const zeroDowntime =
+		!compose.command && (await getZeroDowntime(compose.composeId));
 
-	const newCompose = await writeDomainsToCompose(compose, domains);
+	const plan: { rollout?: RolloutPlan } = {};
+	const newCompose = await writeDomainsToCompose(compose, domains, (spec) => {
+		if (!zeroDowntime) return;
+		if (composeType === "stack") applyStartFirst(spec);
+		else plan.rollout = planRollout(spec);
+	});
+	const dockerEnv = `env -i PATH="$PATH" HOME="$HOME" ${exportEnvCommand} ${dockerConfig.env}`;
+	const deployCommand = plan.rollout
+		? rolloutScript({
+				dockerCompose: `${dockerEnv} docker ${composeBaseCommand(compose, mounts.length > 0 ? projectPath : undefined)}`,
+				pull: !!compose.pullImages,
+				plan: plan.rollout,
+			})
+		: `${dockerEnv} docker ${command} 2>&1 || { echo "Error: ❌ Docker command failed"; exit 1; }`;
 	const logContent = `
 App Name: ${appName}
 Build Compose 🐳
 Detected: ${mounts.length} mounts 📂
 Command: docker ${command}
 Source Type: docker ${sourceType} ✅
-Compose Type: ${composeType} ✅`;
+Compose Type: ${composeType} ✅${zeroDowntime ? "\nZero downtime: ✅" : ""}`;
 
 	const logBox = boxen(logContent, {
 		padding: {
@@ -65,7 +87,7 @@ Compose Type: ${composeType} ✅`;
 		cd ${quote([projectPath])};
 
 		${compose.isolatedDeployment ? `docker network inspect ${compose.appName} >/dev/null 2>&1 || docker network create ${compose.composeType === "stack" ? "--driver overlay" : ""} --attachable ${compose.appName}` : ""}
-		env -i PATH="$PATH" HOME="$HOME" ${exportEnvCommand} ${dockerConfig.env} docker ${command.split(" ").join(" ")} 2>&1 || { echo "Error: ❌ Docker command failed"; exit 1; }
+		${deployCommand}
 		${compose.isolatedDeployment ? `docker network connect ${compose.appName} $(docker ps --filter "name=dokploy-traefik" -q) >/dev/null 2>&1` : ""}
 
 		echo "Docker Compose Deployed: ✅";
@@ -125,6 +147,18 @@ const sanitizeCommand = (command: string) => {
 	return restCommand.join(" ");
 };
 
+const composeBaseCommand = (compose: ComposeNested, projectPath?: string) => {
+	const path =
+		compose.sourceType === "raw" ? "docker-compose.yml" : compose.composePath;
+	const projectDirectoryFlag = projectPath
+		? `--project-directory ${quote([projectPath])} `
+		: "";
+	const envFileFlag = compose.createEnvFile
+		? `--env-file ${quote([join(dirname(compose.composePath || "docker-compose.yml"), ".env")])} `
+		: "";
+	return `compose -p ${quote([compose.appName])} ${projectDirectoryFlag}${envFileFlag}-f ${quote([path])}`;
+};
+
 export const createCommand = (compose: ComposeNested, projectPath?: string) => {
 	const { composeType, appName, sourceType } = compose;
 	if (compose.command) {
@@ -136,14 +170,8 @@ export const createCommand = (compose: ComposeNested, projectPath?: string) => {
 	let command = "";
 
 	if (composeType === "docker-compose") {
-		const projectDirectoryFlag = projectPath
-			? `--project-directory ${quote([projectPath])} `
-			: "";
-		const envFileFlag = compose.createEnvFile
-			? `--env-file ${quote([join(dirname(compose.composePath || "docker-compose.yml"), ".env")])} `
-			: "";
 		const pullFlag = compose.pullImages ? " --pull always" : "";
-		command = `compose -p ${quote([appName])} ${projectDirectoryFlag}${envFileFlag}-f ${quote([path])} up -d --build --remove-orphans${pullFlag}`;
+		command = `${composeBaseCommand(compose, projectPath)} up -d --build --remove-orphans${pullFlag}`;
 	} else if (composeType === "stack") {
 		command = `stack deploy -c ${quote([path])} ${quote([appName])} --prune --with-registry-auth`;
 	}

@@ -41,6 +41,10 @@ import { canEditDeployGitSource } from "@dokploy/server/services/git-provider";
 import { stopRunningDeployment } from "@dokploy/server/services/olympe/build-control";
 import { tenantServerIdForEnvironment } from "@dokploy/server/services/olympe/placement";
 import {
+	getZeroDowntime,
+	setZeroDowntime,
+} from "@dokploy/server/services/olympe/rollout";
+import {
 	addNewService,
 	checkEnvironmentAccess,
 	checkPermission,
@@ -198,6 +202,47 @@ export const composeRouter = createTRPCRouter({
 			};
 		}),
 
+	zeroDowntime: protectedProcedure
+		.input(apiFindCompose)
+		.query(async ({ input, ctx }) => {
+			await checkServiceAccess(ctx, input.composeId, "read");
+			const compose = await findComposeById(input.composeId);
+			if (
+				compose.environment.project.organizationId !==
+				ctx.session.activeOrganizationId
+			) {
+				throw new TRPCError({
+					code: "UNAUTHORIZED",
+					message: "You are not authorized to access this compose",
+				});
+			}
+			return getZeroDowntime(input.composeId);
+		}),
+	setZeroDowntime: protectedProcedure
+		.input(apiFindCompose.extend({ enabled: z.boolean() }))
+		.mutation(async ({ input, ctx }) => {
+			await checkServicePermissionAndAccess(ctx, input.composeId, {
+				service: ["create"],
+			});
+			const compose = await findComposeById(input.composeId);
+			if (
+				compose.environment.project.organizationId !==
+				ctx.session.activeOrganizationId
+			) {
+				throw new TRPCError({
+					code: "UNAUTHORIZED",
+					message: "You are not authorized to update this compose",
+				});
+			}
+			await setZeroDowntime(input.composeId, input.enabled);
+			await audit(ctx, {
+				action: "update",
+				resourceType: "compose",
+				resourceId: input.composeId,
+				resourceName: compose.name,
+			});
+			return input.enabled;
+		}),
 	update: protectedProcedure
 		.input(apiUpdateCompose)
 		.mutation(async ({ input, ctx }) => {
