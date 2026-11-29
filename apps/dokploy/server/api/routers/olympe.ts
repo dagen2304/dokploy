@@ -1,6 +1,11 @@
 import { db } from "@dokploy/server/db";
 import { olympePlan, server } from "@dokploy/server/db/schema";
 import {
+	getAlertConfig,
+	getLastSnapshot,
+	sendOperatorAlert,
+} from "@dokploy/server/services/olympe/alerts";
+import {
 	BILLING_DURATIONS,
 	completePayment,
 	findPayment,
@@ -22,7 +27,10 @@ import {
 	startCheckout,
 } from "@dokploy/server/services/olympe/billing";
 import { getOlympeConfig } from "@dokploy/server/services/olympe/config";
-import { measureDiskUsage } from "@dokploy/server/services/olympe/jobs";
+import {
+	measureDiskUsage,
+	monitorServers,
+} from "@dokploy/server/services/olympe/jobs";
 import {
 	listServicesToMigrate,
 	MIGRATABLE_TYPES,
@@ -308,6 +316,33 @@ ${simulated ? '<p class="warn">Paiement simulé : document de test sans valeur c
 			return report;
 		}),
 		measureDisk: operatorProcedure.mutation(() => measureDiskUsage()),
+		monitoring: operatorProcedure.query(() => {
+			const config = getAlertConfig();
+			const snapshot = getLastSnapshot();
+			return {
+				channels: {
+					email: Boolean(process.env.SMTP_SERVER),
+					emailTo: config.email ?? "propriétaires de l'espace KTC",
+					telegram: Boolean(config.telegramToken && config.telegramChatId),
+				},
+				thresholds: {
+					diskPercent: config.diskPercent,
+					ramPercent: config.ramPercent,
+					queueMinutes: config.queueMinutes,
+				},
+				measuredAt: snapshot?.measuredAt ?? null,
+				hosts: snapshot?.hosts ?? [],
+			};
+		}),
+		measureServers: operatorProcedure.mutation(async () => {
+			await monitorServers();
+			return true;
+		}),
+		testAlert: operatorProcedure.mutation(() =>
+			sendOperatorAlert("alerte de test", [
+				"Si vous lisez ce message, les alertes Olympe arrivent bien sur ce canal.",
+			]),
+		),
 		migration: operatorProcedure.query(async () => {
 			const { tenantServerId } = getOlympeConfig();
 			const target = tenantServerId

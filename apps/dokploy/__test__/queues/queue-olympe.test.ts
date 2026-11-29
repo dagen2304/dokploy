@@ -182,7 +182,12 @@ describe("queue state and commit", () => {
 		const second = await queue.add(appJob("b"));
 		const third = await queue.add(appJob("c"));
 		expect(queue.state()).toEqual([
-			{ partition: "__local__", active: 1, waiting: [second.id, third.id] },
+			{
+				partition: "__local__",
+				active: 1,
+				waiting: [second.id, third.id],
+				oldestWaitingSince: expect.any(Number),
+			},
 		]);
 		expect(first.id).not.toBe(second.id);
 	});

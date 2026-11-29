@@ -1,6 +1,8 @@
 import { IS_CLOUD } from "@dokploy/server";
+import { setQueueProbe } from "@dokploy/server/services/olympe/alerts";
 import {
 	buildTimeoutMs,
+	notifyClientOfTimeout,
 	stopRunningDeployment,
 } from "@dokploy/server/services/olympe/build-control";
 import { tenantBuildSlot } from "@dokploy/server/services/olympe/quotas";
@@ -10,7 +12,11 @@ import {
 } from "@dokploy/server/utils/process/execAsync";
 import { resolveBuildsConcurrency } from "./concurrency";
 import { processDeploymentJob } from "./deployments-queue";
-import { type InMemoryJob, InMemoryQueue } from "./in-memory-queue";
+import {
+	type InMemoryJob,
+	InMemoryQueue,
+	type QueueState,
+} from "./in-memory-queue";
 import type { DeploymentJob } from "./queue-types";
 
 /**
@@ -34,7 +40,7 @@ interface DeploymentQueue {
 	removeWaiting: (predicate: (data: DeploymentJob) => boolean) => number;
 	clearWaiting: () => number;
 	remove: (id: string) => Promise<void>;
-	state: () => { partition: string; active: number; waiting: string[] }[];
+	state: () => QueueState[];
 }
 
 const createNoopQueue = (): DeploymentQueue => ({
@@ -54,11 +60,14 @@ const createInMemoryQueue = (): DeploymentQueue => {
 		resolveConcurrency: resolveBuildsConcurrency,
 		dedupeWaiting: true,
 		timeoutMs: buildTimeoutMs(process.env),
-		onTimeout: (data) =>
-			stopRunningDeployment(
+		onTimeout: async (data) => {
+			const minutes = Math.round(buildTimeoutMs(process.env) / 60_000);
+			await stopRunningDeployment(
 				deploymentRefOf(data),
-				`⏱ Délai maximum dépassé (${Math.round(buildTimeoutMs(process.env) / 60_000)} min) : déploiement arrêté.`,
-			),
+				`⏱ Délai maximum dépassé (${minutes} min) : déploiement arrêté.`,
+			);
+			await notifyClientOfTimeout(deploymentRefOf(data), minutes);
+		},
 		resolveTenantSlot: (data) =>
 			tenantBuildSlot({
 				applicationId: (data as { applicationId?: string }).applicationId,
@@ -66,6 +75,13 @@ const createInMemoryQueue = (): DeploymentQueue => {
 			}),
 	});
 	queue.process(processDeploymentJob);
+	setQueueProbe(() =>
+		queue.state().map((partition) => ({
+			partition: partition.partition,
+			oldestWaitingSince: partition.oldestWaitingSince,
+			waiting: partition.waiting.length,
+		})),
+	);
 
 	return {
 		add: (_name, data) => queue.add(data),
