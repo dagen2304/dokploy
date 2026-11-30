@@ -50,8 +50,16 @@ const Gauge = ({
 	);
 };
 
-export const UsageGauges = ({ plan, usage }: { plan: Plan; usage: Usage }) => (
-	<div className="grid gap-4 sm:grid-cols-2">
+export const UsageGauges = ({
+	plan,
+	usage,
+	compact = false,
+}: {
+	plan: Plan;
+	usage: Usage;
+	compact?: boolean;
+}) => (
+	<div className={compact ? "grid gap-4" : "grid gap-4 sm:grid-cols-2"}>
 		<Gauge
 			label="Processeur réservé"
 			used={usage.cpu}

@@ -5,7 +5,6 @@ import { useRouter } from "next/router";
 import type { ReactElement } from "react";
 import { useEffect, useState } from "react";
 import superjson from "superjson";
-import { ShowHome } from "@/components/dashboard/home/show-home";
 import { CloudOnboarding } from "@/components/dashboard/onboarding/cloud/cloud-onboarding";
 import {
 	clearOnboardingActive,
@@ -14,6 +13,7 @@ import {
 } from "@/components/dashboard/onboarding/onboarding-lock";
 import { OnboardingWizard } from "@/components/dashboard/onboarding/onboarding-wizard";
 import { DashboardLayout } from "@/components/layouts/dashboard-layout";
+import { OlympeHome } from "@/components/olympe/olympe-home";
 import { isOnboardingScreen } from "@/lib/onboarding";
 import { appRouter } from "@/server/api/root";
 import { api } from "@/utils/api";
@@ -81,7 +81,7 @@ const Home = () => {
 		return <OnboardingWizard onClose={closeWizard} />;
 	}
 
-	return <ShowHome />;
+	return <OlympeHome />;
 };
 
 export default Home;
