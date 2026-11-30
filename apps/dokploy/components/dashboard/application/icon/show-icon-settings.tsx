@@ -153,6 +153,7 @@ export const ShowIconSettings = ({
 		<Dialog open={open} onOpenChange={setOpen}>
 			<DialogTrigger asChild>
 				<button
+					aria-label="Change service icon"
 					type="button"
 					className="relative group flex items-center justify-center"
 				>

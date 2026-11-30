@@ -221,7 +221,7 @@ export const ShowProviderForm = ({ applicationId }: Props) => {
 									first. Please, go to{" "}
 									<Link
 										href="/dashboard/settings/git-providers"
-										className="text-foreground"
+										className="text-foreground underline underline-offset-4"
 									>
 										Settings
 									</Link>{" "}
@@ -241,7 +241,7 @@ export const ShowProviderForm = ({ applicationId }: Props) => {
 									first. Please, go to{" "}
 									<Link
 										href="/dashboard/settings/git-providers"
-										className="text-foreground"
+										className="text-foreground underline underline-offset-4"
 									>
 										Settings
 									</Link>{" "}
@@ -261,7 +261,7 @@ export const ShowProviderForm = ({ applicationId }: Props) => {
 									first. Please, go to{" "}
 									<Link
 										href="/dashboard/settings/git-providers"
-										className="text-foreground"
+										className="text-foreground underline underline-offset-4"
 									>
 										Settings
 									</Link>{" "}
@@ -281,7 +281,7 @@ export const ShowProviderForm = ({ applicationId }: Props) => {
 									first. Please, go to{" "}
 									<Link
 										href="/dashboard/settings/git-providers"
-										className="text-foreground"
+										className="text-foreground underline underline-offset-4"
 									>
 										Settings
 									</Link>{" "}

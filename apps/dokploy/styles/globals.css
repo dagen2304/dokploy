@@ -125,7 +125,7 @@
 		border-color: var(--color-gray-200, currentcolor);
 	}
 	* {
-		@apply border-border outline-ring/50;
+		@apply border-border outline-ring;
 	}
 	body {
 		@apply bg-background text-foreground;
@@ -483,7 +483,7 @@ body[data-scroll-locked] [data-slot="sidebar-inset"] {
 	--muted-foreground: #b7c2d0;
 	--accent: #11284d;
 	--accent-foreground: #ffffff;
-	--destructive: #cc0f51;
+	--destructive: #ff4d7d;
 	--border: #24344f;
 	--input: #24344f;
 	--ring: #ff7a00;
@@ -692,4 +692,11 @@ body[data-scroll-locked] [data-slot="sidebar-inset"] {
 .dark [data-sidebar="sidebar"] {
 	--sidebar: #050e1f;
 	--background: #050e1f;
+}
+
+/* Links set inside running text need more than colour to stand out. */
+p > a.text-primary,
+span > a.text-primary {
+	text-decoration: underline;
+	text-underline-offset: 3px;
 }

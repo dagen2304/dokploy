@@ -15,6 +15,7 @@ function Progress({
 				"relative flex h-4 w-full items-center overflow-x-hidden rounded-full bg-muted",
 				className,
 			)}
+			value={value == null ? value : Math.min(100, Math.max(0, value))}
 			{...props}
 		>
 			<ProgressPrimitive.Indicator

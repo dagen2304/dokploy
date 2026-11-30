@@ -1039,7 +1039,12 @@ export default function Page({ children }: Props) {
 			}
 		>
 			<MobileCloser />
-			<Sidebar collapsible="icon" variant="floating">
+			<Sidebar
+				collapsible="icon"
+				variant="floating"
+				role="navigation"
+				aria-label="Main menu"
+			>
 				<SidebarHeader>
 					{/* <SidebarMenuButton
 						className="group-data-[collapsible=icon]:p-0!"
@@ -1261,14 +1266,14 @@ export default function Page({ children }: Props) {
 							<UserNav />
 						</SidebarMenuItem>
 						{whitelabeling?.footerText && (
-							<div className="px-3 text-xs text-muted-foreground text-center group-data-[collapsible=icon]:hidden">
+							<li className="px-3 text-xs text-muted-foreground text-center group-data-[collapsible=icon]:hidden">
 								{whitelabeling.footerText}
-							</div>
+							</li>
 						)}
 						{dokployVersion && (
-							<div className="px-3 text-xs text-muted-foreground text-center group-data-[collapsible=icon]:hidden">
+							<li className="px-3 text-xs text-muted-foreground text-center group-data-[collapsible=icon]:hidden">
 								Version {dokployVersion}
-							</div>
+							</li>
 						)}
 					</SidebarMenu>
 				</SidebarFooter>

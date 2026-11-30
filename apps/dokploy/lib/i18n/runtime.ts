@@ -1,3 +1,4 @@
+import { keepPageHeading, labelUnnamedControls } from "./a11y";
 import fr from "./fr.json";
 
 // Olympe (KTC fork): French interface without touching Dokploy's components.
@@ -151,6 +152,7 @@ export const translateTree = (root: Node) => {
 	for (let node = walker.nextNode(); node; node = walker.nextNode()) {
 		translateTextNode(node as Text);
 	}
+	labelUnnamedControls(element);
 };
 
 let observer: MutationObserver | null = null;
@@ -163,6 +165,7 @@ export const startTranslation = () => {
 	if (lang !== "fr") return;
 
 	translateTree(document.body);
+	keepPageHeading();
 	observer = new MutationObserver((records) => {
 		for (const record of records) {
 			if (record.type === "childList") {

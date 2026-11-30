@@ -235,6 +235,7 @@ export const ContainerFreeMonitoring = ({
 								Used: {String(currentData.cpu.value ?? "0%")}
 							</span>
 							<Progress
+								aria-label="CPU Usage"
 								value={Number.parseInt(
 									String(currentData.cpu.value ?? "0%").replace("%", ""),
 									10,
@@ -255,10 +256,11 @@ export const ContainerFreeMonitoring = ({
 								{`Used:  ${currentData.memory.value.used} / Limit: ${currentData.memory.value.total} `}
 							</span>
 							<Progress
+								aria-label="Memory Usage"
 								value={
-									// @ts-ignore
+									// @ts-expect-error
 									(convertMemoryToBytes(currentData.memory.value.used) /
-										// @ts-ignore
+										// @ts-expect-error
 										convertMemoryToBytes(currentData.memory.value.total)) *
 									100
 								}
@@ -267,7 +269,7 @@ export const ContainerFreeMonitoring = ({
 							<DockerMemoryChart
 								accumulativeData={accumulativeData.memory}
 								memoryLimitGB={
-									// @ts-ignore
+									// @ts-expect-error
 									convertMemoryToBytes(currentData.memory.value.total) /
 									1024 ** 3
 								}
@@ -286,6 +288,7 @@ export const ContainerFreeMonitoring = ({
 									{`Used:  ${currentData.disk.value.diskUsage} GB / Limit: ${currentData.disk.value.diskTotal} GB`}
 								</span>
 								<Progress
+									aria-label="Disk Space"
 									value={currentData.disk.value.diskUsedPercentage}
 									className="w-full"
 								/>

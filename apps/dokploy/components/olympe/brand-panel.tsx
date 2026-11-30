@@ -43,7 +43,10 @@ export const BrandPanel = ({ appName, headline, logoUrl }: Props) => {
 	const { start, last } = splitLastWord(headline);
 
 	return (
-		<div className="relative hidden h-full flex-col overflow-hidden bg-[#071329] p-10 text-[#b7c2d0] lg:flex xl:p-14">
+		<aside
+			aria-label={appName}
+			className="relative hidden h-full flex-col overflow-hidden bg-[#071329] p-10 text-[#b7c2d0] lg:flex xl:p-14"
+		>
 			<div
 				aria-hidden
 				className="pointer-events-none absolute inset-0 opacity-[0.06]"
@@ -105,7 +108,7 @@ export const BrandPanel = ({ appName, headline, logoUrl }: Props) => {
 				<br />
 				votre allié pour une innovation sans limites.
 			</p>
-		</div>
+		</aside>
 	);
 };
 
