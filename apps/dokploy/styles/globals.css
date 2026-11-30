@@ -430,33 +430,38 @@ body[data-scroll-locked] [data-slot="sidebar-inset"] {
 */
 
 :root {
-	--background: oklch(1 0 0);
-	--foreground: oklch(0.145 0 0);
-	--card: oklch(1 0 0);
-	--card-foreground: oklch(0.145 0 0);
-	--popover: oklch(1 0 0);
-	--popover-foreground: oklch(0.145 0 0);
-	--primary: oklch(0.205 0 0);
-	--primary-foreground: oklch(0.985 0 0);
-	--secondary: oklch(0.97 0 0);
-	--secondary-foreground: oklch(0.205 0 0);
-	--muted: oklch(0.97 0 0);
-	--muted-foreground: oklch(0.556 0 0);
-	--accent: oklch(0.97 0 0);
-	--accent-foreground: oklch(0.205 0 0);
-	--destructive: oklch(0.577 0.245 27.325);
-	--border: oklch(0.922 0 0);
-	--input: oklch(0.922 0 0);
-	--ring: oklch(0.708 0 0);
-	--radius: 0.625rem;
-	--sidebar: oklch(0.985 0 0);
-	--sidebar-foreground: oklch(0.145 0 0);
-	--sidebar-primary: oklch(0.205 0 0);
-	--sidebar-primary-foreground: oklch(0.985 0 0);
-	--sidebar-accent: oklch(0.97 0 0);
-	--sidebar-accent-foreground: oklch(0.205 0 0);
-	--sidebar-border: oklch(0.922 0 0);
-	--sidebar-ring: oklch(0.708 0 0);
+	/* Olympe palette: night blue #071329 / #11284D and orange #FF7A00. On light
+	   surfaces the orange is darkened to #C2410C so white text keeps 4.5:1;
+	   #FF7A00 itself is only used on night blue, where it reaches 7:1. */
+	--background: #ffffff;
+	--foreground: #071329;
+	--card: #ffffff;
+	--card-foreground: #071329;
+	--popover: #ffffff;
+	--popover-foreground: #071329;
+	--primary: #c2410c;
+	--primary-foreground: #ffffff;
+	--secondary: #eef2f7;
+	--secondary-foreground: #11284d;
+	--muted: #f2f5f9;
+	--muted-foreground: #4f5d73;
+	--accent: #eef2f7;
+	--accent-foreground: #11284d;
+	--destructive: #cc0f51;
+	--border: #dde3ec;
+	--input: #dde3ec;
+	--ring: #c2410c;
+	--radius: 0.75rem;
+	/* --sidebar also frames page content (bg-sidebar cards); the menu itself
+	   gets its night blue from the [data-sidebar] block at the end. */
+	--sidebar: #f2f5f9;
+	--sidebar-foreground: #b7c2d0;
+	--sidebar-primary: #ff7a00;
+	--sidebar-primary-foreground: #071329;
+	--sidebar-accent: #11284d;
+	--sidebar-accent-foreground: #ffffff;
+	--sidebar-border: #24344f;
+	--sidebar-ring: #ff7a00;
 }
 
 /*
@@ -464,32 +469,32 @@ body[data-scroll-locked] [data-slot="sidebar-inset"] {
 */
 
 .dark {
-	--background: oklch(0.145 0 0);
-	--foreground: oklch(0.985 0 0);
-	--card: oklch(0.205 0 0);
-	--card-foreground: oklch(0.985 0 0);
-	--popover: oklch(0.205 0 0);
-	--popover-foreground: oklch(0.985 0 0);
-	--primary: oklch(0.922 0 0);
-	--primary-foreground: oklch(0.205 0 0);
-	--secondary: oklch(0.269 0 0);
-	--secondary-foreground: oklch(0.985 0 0);
-	--muted: oklch(0.269 0 0);
-	--muted-foreground: oklch(0.708 0 0);
-	--accent: oklch(0.269 0 0);
-	--accent-foreground: oklch(0.985 0 0);
-	--destructive: oklch(0.704 0.191 22.216);
-	--border: oklch(1 0 0 / 10%);
-	--input: oklch(1 0 0 / 15%);
-	--ring: oklch(0.556 0 0);
-	--sidebar: oklch(0.205 0 0);
-	--sidebar-foreground: oklch(0.985 0 0);
-	--sidebar-primary: oklch(0.488 0.243 264.376);
-	--sidebar-primary-foreground: oklch(0.985 0 0);
-	--sidebar-accent: oklch(0.269 0 0);
-	--sidebar-accent-foreground: oklch(0.985 0 0);
-	--sidebar-border: oklch(1 0 0 / 10%);
-	--sidebar-ring: oklch(0.556 0 0);
+	--background: #071329;
+	--foreground: #ffffff;
+	--card: #0c1c38;
+	--card-foreground: #ffffff;
+	--popover: #0c1c38;
+	--popover-foreground: #ffffff;
+	--primary: #ff7a00;
+	--primary-foreground: #071329;
+	--secondary: #11284d;
+	--secondary-foreground: #ffffff;
+	--muted: #0c1c38;
+	--muted-foreground: #b7c2d0;
+	--accent: #11284d;
+	--accent-foreground: #ffffff;
+	--destructive: #cc0f51;
+	--border: #24344f;
+	--input: #24344f;
+	--ring: #ff7a00;
+	--sidebar: #0a1830;
+	--sidebar-foreground: #b7c2d0;
+	--sidebar-primary: #ff7a00;
+	--sidebar-primary-foreground: #071329;
+	--sidebar-accent: #11284d;
+	--sidebar-accent-foreground: #ffffff;
+	--sidebar-border: #1a2a45;
+	--sidebar-ring: #ff7a00;
 }
 
 /*
@@ -625,4 +630,66 @@ body[data-scroll-locked] [data-slot="sidebar-inset"] {
 			animation: none;
 		}
 	}
+}
+
+/* Public pages (sign-in, sign-up…): taller fields and a stronger call to
+   action, without touching the shared form components used in the app. */
+@layer components {
+	.olympe-auth
+		input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) {
+		height: 3.25rem;
+		border-radius: 0.75rem;
+		padding-left: 1rem;
+	}
+	.olympe-auth button[type="submit"] {
+		height: 3.25rem;
+		border-radius: 0.75rem;
+		font-size: 0.9375rem;
+		font-weight: 600;
+		background-image: linear-gradient(135deg, #c2410c, #9a3412);
+		box-shadow: 0 8px 24px -10px rgba(194, 65, 12, 0.7);
+		transition:
+			box-shadow 200ms,
+			filter 200ms,
+			transform 200ms;
+	}
+	.olympe-auth button[type="submit"]:hover:not(:disabled) {
+		filter: brightness(1.08);
+		box-shadow: 0 12px 28px -10px rgba(194, 65, 12, 0.85);
+	}
+	.olympe-auth button[type="submit"]:active:not(:disabled) {
+		transform: scale(0.99);
+	}
+	.dark .olympe-auth button[type="submit"] {
+		background-image: linear-gradient(135deg, #ff9d2f, #ff7a00);
+	}
+	.olympe-auth main a,
+	.olympe-auth form a,
+	.olympe-auth form ~ * a {
+		color: var(--primary);
+	}
+}
+
+/* The sidebar is night blue in both themes: the shared components inside it
+   (active item, icons, borders) read these tokens instead of the page ones. */
+[data-sidebar="sidebar"] {
+	--sidebar: #071329;
+	--background: #071329;
+	--foreground: #ffffff;
+	--card: #0c1c38;
+	--card-foreground: #ffffff;
+	--muted: #11284d;
+	--muted-foreground: #b7c2d0;
+	--accent: #11284d;
+	--accent-foreground: #ffffff;
+	--primary: #ff7a00;
+	--primary-foreground: #071329;
+	--border: #11284d;
+	--input: #24344f;
+	--ring: #ff7a00;
+	color: var(--sidebar-foreground);
+}
+.dark [data-sidebar="sidebar"] {
+	--sidebar: #050e1f;
+	--background: #050e1f;
 }

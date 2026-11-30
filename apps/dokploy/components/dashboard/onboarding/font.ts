@@ -1,8 +1,2 @@
-import { Fraunces } from "next/font/google";
-
-export const displayFont = Fraunces({
-	subsets: ["latin"],
-	weight: ["600"],
-	style: ["normal", "italic"],
-	display: "swap",
-});
+// Headings use the app's own font (Inter), loaded once in _app.
+export const displayFont = { className: "font-bold" };

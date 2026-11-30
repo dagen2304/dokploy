@@ -38,7 +38,9 @@ const Gauge = ({
 			<div className="flex items-center justify-between text-sm">
 				<span className="font-medium">{label}</span>
 				<span
-					className={percent >= 90 ? "text-red-500" : "text-muted-foreground"}
+					className={
+						percent >= 90 ? "text-destructive" : "text-muted-foreground"
+					}
 				>
 					{display}
 				</span>
