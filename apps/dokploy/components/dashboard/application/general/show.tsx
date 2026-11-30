@@ -11,6 +11,7 @@ import { Tooltip as TooltipPrimitive } from "radix-ui";
 import { toast } from "sonner";
 import { ShowBuildChooseForm } from "@/components/dashboard/application/build/show";
 import { ShowProviderForm } from "@/components/dashboard/application/general/generic/show";
+import { ServiceActionsHelp } from "@/components/olympe/service-actions-help";
 import { DialogAction } from "@/components/shared/dialog-action";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -125,7 +126,7 @@ export const ShowGeneralApplication = ({ applicationId }: Props) => {
 								}}
 							>
 								<Button
-									variant="secondary"
+									variant="outline"
 									isLoading={isReloading}
 									className="flex items-center gap-1.5 group focus-visible:ring-2 focus-visible:ring-offset-2"
 								>
@@ -164,7 +165,7 @@ export const ShowGeneralApplication = ({ applicationId }: Props) => {
 								}}
 							>
 								<Button
-									variant="secondary"
+									variant="outline"
 									isLoading={data?.applicationStatus === "running"}
 									className="flex items-center gap-1.5 group focus-visible:ring-2 focus-visible:ring-offset-2"
 								>
@@ -207,7 +208,7 @@ export const ShowGeneralApplication = ({ applicationId }: Props) => {
 								}}
 							>
 								<Button
-									variant="secondary"
+									variant="outline"
 									isLoading={isStarting}
 									className="flex items-center gap-1.5 group focus-visible:ring-2 focus-visible:ring-offset-2"
 								>
@@ -328,6 +329,9 @@ export const ShowGeneralApplication = ({ applicationId }: Props) => {
 							/>
 						</div>
 					)}
+				</CardContent>
+				<CardContent className="pt-0">
+					<ServiceActionsHelp kind="application" />
 				</CardContent>
 			</Card>
 			<ShowProviderForm applicationId={applicationId} />

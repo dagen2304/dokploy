@@ -36,6 +36,7 @@ import { ComposePaidMonitoring } from "@/components/dashboard/monitoring/paid/co
 import { AssignComposeNetworks } from "@/components/dashboard/networks/assign-compose-networks";
 import { TransferService } from "@/components/dashboard/shared/transfer-service";
 import { DashboardLayout } from "@/components/layouts/dashboard-layout";
+import { ServiceStatusBadge } from "@/components/olympe/service-status-badge";
 import { ZeroDowntimeCard } from "@/components/olympe/zero-downtime-card";
 import { AdvanceBreadcrumb } from "@/components/shared/advance-breadcrumb";
 import { StatusTooltip } from "@/components/shared/status-tooltip";
@@ -132,6 +133,10 @@ const Service = (
 										<span className="min-w-0 truncate" title={data?.name}>
 											{data?.name}
 										</span>
+										<ServiceStatusBadge
+											status={data?.composeStatus}
+											className="hidden sm:inline-flex"
+										/>
 									</CardTitle>
 									{data?.description && (
 										<CardDescription>{data?.description}</CardDescription>
