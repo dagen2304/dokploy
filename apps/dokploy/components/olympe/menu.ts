@@ -1,4 +1,9 @@
-import { Building2, CreditCard, type LucideIcon } from "lucide-react";
+import {
+	Building2,
+	CreditCard,
+	type LucideIcon,
+	SlidersHorizontal,
+} from "lucide-react";
 
 // Pages that act on the shared server: clients of a multi-tenant Olympe never
 // see them (the API refuses them anyway).
@@ -20,8 +25,17 @@ export const CLIENT_HIDDEN_URLS = new Set([
 	"/dashboard/settings/cluster",
 ]);
 
+// What a client looks for most; every other client setting is folded into
+// a collapsed "Advanced" group so the menu fits on one screen.
+export const CLIENT_ESSENTIAL_URLS = new Set([
+	"/dashboard/settings/profile",
+	"/dashboard/settings/users",
+	"/dashboard/settings/notifications",
+]);
+
 type MenuItem = {
 	url?: string;
+	title?: string;
 	isSingle?: boolean;
 	items?: { url: string }[];
 };
@@ -50,7 +64,7 @@ export const applyOlympeMenu = <T extends MenuItem>(
 	extra: T[] = [],
 ): T[] => {
 	if (!me?.multiTenant) return items;
-	if (!me.tenant) return [...items, ...extra];
+	if (!me.tenant) return [...extra, ...items];
 	const visible = items
 		.filter((item) => !item.url || !CLIENT_HIDDEN_URLS.has(item.url))
 		.map((item) =>
@@ -61,7 +75,26 @@ export const applyOlympeMenu = <T extends MenuItem>(
 					}
 				: item,
 		);
-	return [...visible, ...extra];
+	return [...extra, ...groupClientSettings(visible)];
+};
+
+const groupClientSettings = <T extends MenuItem>(items: T[]): T[] => {
+	const isSetting = (item: T) => item.url?.startsWith("/dashboard/settings/");
+	if (!items.some(isSetting)) return items;
+	const essential = items.filter(
+		(item) => !isSetting(item) || CLIENT_ESSENTIAL_URLS.has(item.url ?? ""),
+	);
+	const advanced = items.filter(
+		(item) => isSetting(item) && !CLIENT_ESSENTIAL_URLS.has(item.url ?? ""),
+	);
+	if (advanced.length === 0) return essential;
+	const group = {
+		isSingle: false,
+		title: "Advanced",
+		icon: SlidersHorizontal,
+		items: advanced,
+	} as unknown as T;
+	return [...essential, group];
 };
 
 // Support goes to KTC, not to Dokploy's community Discord: by e-mail when

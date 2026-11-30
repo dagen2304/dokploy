@@ -1,5 +1,6 @@
 import { validateRequest } from "@dokploy/server";
 import { getOlympeConfig } from "@dokploy/server/services/olympe/config";
+import { ArrowRight } from "lucide-react";
 import type { GetServerSidePropsContext } from "next";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -229,9 +230,16 @@ export default function Signup({
 				{turnstileSiteKey && (
 					<Turnstile siteKey={turnstileSiteKey} onToken={setToken} />
 				)}
-				{error && <p className="text-sm text-red-500">{error}</p>}
+				{error && <p className="text-sm text-destructive">{error}</p>}
 				<Button type="submit" disabled={loading}>
-					{loading ? "Création…" : "Créer mon espace"}
+					{loading ? (
+						"Création…"
+					) : (
+						<>
+							Créer mon espace
+							<ArrowRight aria-hidden className="size-4" />
+						</>
+					)}
 				</Button>
 			</form>
 			<p className="text-center text-sm text-muted-foreground">

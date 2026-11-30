@@ -28,7 +28,7 @@ export const OnboardingShell = ({
 		data-translate-mono
 		className="fixed inset-0 z-50 flex flex-col md:flex-row bg-background text-foreground"
 	>
-		<aside className="relative shrink-0 md:w-[300px] lg:w-[340px] overflow-hidden bg-zinc-950 text-zinc-400">
+		<aside className="relative shrink-0 md:w-[300px] lg:w-[340px] overflow-hidden bg-[#071329] text-[#b7c2d0]">
 			<div
 				className="pointer-events-none absolute inset-0 opacity-[0.07]"
 				style={{
@@ -41,8 +41,8 @@ export const OnboardingShell = ({
 
 			<div className="relative flex md:h-full flex-col p-6 lg:p-8">
 				<div className="flex items-center justify-between md:block">
-					<div className="flex items-center gap-2.5 text-zinc-50 [&_path]:!fill-white [&_path]:!stroke-white">
-						<Logo className="size-7" />
+					<div className="flex items-center gap-2.5 text-white">
+						<Logo className="size-7 text-white" />
 						<span className="text-lg font-semibold tracking-tight">
 							{BRAND_NAME}
 						</span>
@@ -72,7 +72,7 @@ export const OnboardingShell = ({
 									<span
 										className={`flex items-center justify-center font-mono text-[11px] tabular-nums size-5 rounded-full ${
 											isCurrent
-												? "bg-white text-zinc-950 font-semibold"
+												? "bg-[#ff7a00] text-[#071329] font-semibold"
 												: isDone
 													? "text-zinc-100"
 													: "text-zinc-400"
