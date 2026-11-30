@@ -101,7 +101,7 @@ export const ComposeActions = ({ composeId }: Props) => {
 						}}
 					>
 						<Button
-							variant="secondary"
+							variant="outline"
 							isLoading={data?.composeStatus === "running"}
 							className="flex items-center gap-1.5 group focus-visible:ring-2 focus-visible:ring-offset-2"
 						>
@@ -144,7 +144,7 @@ export const ComposeActions = ({ composeId }: Props) => {
 							}}
 						>
 							<Button
-								variant="secondary"
+								variant="outline"
 								isLoading={isStarting}
 								className="flex items-center gap-1.5 group focus-visible:ring-2 focus-visible:ring-offset-2"
 							>

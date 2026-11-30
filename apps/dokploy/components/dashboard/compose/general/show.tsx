@@ -1,3 +1,4 @@
+import { ServiceActionsHelp } from "@/components/olympe/service-actions-help";
 import { Badge } from "@/components/ui/badge";
 import {
 	Card,
@@ -39,6 +40,7 @@ export const ShowGeneralCompose = ({ composeId }: Props) => {
 				</CardHeader>
 				<CardContent className="flex flex-col gap-4 flex-wrap">
 					<ComposeActions composeId={composeId} />
+					<ServiceActionsHelp kind="compose" />
 				</CardContent>
 			</Card>
 			<ShowProviderFormCompose composeId={composeId} />

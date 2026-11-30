@@ -700,3 +700,31 @@ span > a.text-primary {
 	text-decoration: underline;
 	text-underline-offset: 3px;
 }
+
+/* Service header icons: editing and moving are neutral, deleting is red. */
+svg.lucide-square-pen.text-primary,
+svg.lucide-arrow-right-left.text-primary {
+	color: var(--muted-foreground);
+}
+svg.lucide-trash2.text-primary,
+svg.lucide-trash-2.text-primary {
+	color: var(--destructive);
+}
+
+/* On small screens the tabs of a service scroll sideways; the fade on the
+   right shows that more tabs follow. */
+@media (max-width: 767px) {
+	[data-slot="tabs-list"] {
+		justify-content: flex-start;
+		overflow-x: auto;
+		scrollbar-width: none;
+		mask-image: linear-gradient(
+			to right,
+			black calc(100% - 2.5rem),
+			transparent
+		);
+	}
+	[data-slot="tabs-list"] > [data-slot="tabs-trigger"] {
+		flex-shrink: 0;
+	}
+}

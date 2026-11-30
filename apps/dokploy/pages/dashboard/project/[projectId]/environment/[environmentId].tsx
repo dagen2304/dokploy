@@ -51,6 +51,7 @@ import {
 	RedisIcon,
 } from "@/components/icons/data-tools-icons";
 import { DashboardLayout } from "@/components/layouts/dashboard-layout";
+import { ServiceStatusBadge } from "@/components/olympe/service-status-badge";
 import { AdvanceBreadcrumb } from "@/components/shared/advance-breadcrumb";
 import { AlertBlock } from "@/components/shared/alert-block";
 import { DateTooltip } from "@/components/shared/date-tooltip";
@@ -1731,6 +1732,9 @@ const EnvironmentPage = (
 																				<div className="flex flex-col gap-2 min-w-0 flex-1">
 																					<span className="text-base flex items-center gap-2 font-medium leading-none flex-wrap break-words">
 																						{service.name}
+																						<ServiceStatusBadge
+																							status={service.status}
+																						/>
 																					</span>
 																					{service.description && (
 																						<span className="text-sm font-medium text-muted-foreground wrap-anywhere line-clamp-3">

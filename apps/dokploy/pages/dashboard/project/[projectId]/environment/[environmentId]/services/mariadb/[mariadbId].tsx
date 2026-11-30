@@ -26,6 +26,7 @@ import { ShowDatabaseAdvancedSettings } from "@/components/dashboard/shared/show
 import { TransferService } from "@/components/dashboard/shared/transfer-service";
 import { MariadbIcon } from "@/components/icons/data-tools-icons";
 import { DashboardLayout } from "@/components/layouts/dashboard-layout";
+import { ServiceStatusBadge } from "@/components/olympe/service-status-badge";
 import { AdvanceBreadcrumb } from "@/components/shared/advance-breadcrumb";
 import { StatusTooltip } from "@/components/shared/status-tooltip";
 import { Badge } from "@/components/ui/badge";
@@ -106,6 +107,10 @@ const Mariadb = (
 									<span className="min-w-0 truncate" title={data?.name}>
 										{data?.name}
 									</span>
+									<ServiceStatusBadge
+										status={data?.applicationStatus}
+										className="hidden sm:inline-flex"
+									/>
 								</CardTitle>
 								{data?.description && (
 									<CardDescription>{data?.description}</CardDescription>

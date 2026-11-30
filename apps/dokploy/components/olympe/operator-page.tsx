@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
+import { DialogAction } from "@/components/shared/dialog-action";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -454,9 +455,10 @@ export const OperatorPage = () => {
 													Réactiver
 												</Button>
 											) : (
-												<Button
-													variant="ghost"
-													size="sm"
+												<DialogAction
+													title={`Suspendre « ${tenant.name} » ?`}
+													description="Tous ses services sont arrêtés et le client ne peut plus rien modifier. Ses données sont conservées, et « Réactiver » relance ce qui tournait."
+													type="destructive"
 													onClick={() =>
 														act(
 															() =>
@@ -467,8 +469,14 @@ export const OperatorPage = () => {
 														)
 													}
 												>
-													Suspendre
-												</Button>
+													<Button
+														variant="ghost"
+														size="sm"
+														className="text-destructive hover:text-destructive"
+													>
+														Suspendre
+													</Button>
+												</DialogAction>
 											)}
 										</div>
 									</TableCell>
