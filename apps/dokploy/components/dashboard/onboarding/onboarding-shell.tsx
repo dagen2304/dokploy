@@ -1,5 +1,6 @@
 import { CheckIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { LOGO_ON_DARK } from "@/components/olympe/brand-panel";
 import { Logo } from "@/components/shared/logo";
 import { BRAND_NAME } from "@/lib/brand";
 
@@ -41,7 +42,9 @@ export const OnboardingShell = ({
 
 			<div className="relative flex md:h-full flex-col p-6 lg:p-8">
 				<div className="flex items-center justify-between md:block">
-					<div className="flex items-center gap-2.5 text-zinc-50 [&_path]:!fill-white [&_path]:!stroke-white">
+					<div
+						className={`flex items-center gap-2.5 text-zinc-50 ${LOGO_ON_DARK}`}
+					>
 						<Logo className="size-7" />
 						<span className="text-lg font-semibold tracking-tight">
 							{BRAND_NAME}
