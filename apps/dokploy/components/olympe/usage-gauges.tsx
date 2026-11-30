@@ -45,7 +45,7 @@ const Gauge = ({
 					{display}
 				</span>
 			</div>
-			<Progress value={percent} className="h-2" />
+			<Progress value={percent} className="h-2" aria-label={label} />
 		</div>
 	);
 };

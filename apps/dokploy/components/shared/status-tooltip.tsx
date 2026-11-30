@@ -18,11 +18,22 @@ interface Props {
 	className?: string;
 }
 
+const STATUS_LABELS: Record<string, string> = {
+	idle: "Idle",
+	error: "Error",
+	done: "Done",
+	running: "Running",
+	cancelled: "Cancelled",
+};
+
 export const StatusTooltip = ({ status, className }: Props) => {
 	return (
 		<TooltipProvider delayDuration={0}>
 			<Tooltip>
-				<TooltipTrigger>
+				<TooltipTrigger
+					aria-label={`Status: ${STATUS_LABELS[status ?? ""] ?? "Unknown"}`}
+					className="-m-[5px] p-[5px]"
+				>
 					{status === "idle" && (
 						<div
 							className={cn(

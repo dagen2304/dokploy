@@ -47,9 +47,9 @@ export const OnboardingLayout = ({ children, leftPanel }: Props) => {
 				/>
 			)}
 			<div className="relative z-10 flex min-h-svh w-full flex-col bg-background px-6 lg:-ml-8 lg:w-[calc(100%+2rem)] lg:rounded-l-[2rem] lg:shadow-[-24px_0_60px_-20px_rgba(7,19,41,0.45)]">
-				<div className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center space-y-6 py-10">
+				<main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center space-y-6 py-10">
 					{children}
-				</div>
+				</main>
 			</div>
 		</div>
 	);

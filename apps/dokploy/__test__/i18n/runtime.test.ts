@@ -9,10 +9,17 @@ describe("translateText", () => {
 		expect(translateText("Create\n   Service")).toBe("Créer un service");
 	});
 
-	it("leaves technical vocabulary in English", () => {
-		expect(translateText("Deploy")).toBeNull();
-		expect(translateText("Logs")).toBeNull();
-		expect(translateText("Domains")).toBeNull();
+	it("translates the actions and tabs of a service", () => {
+		expect(translateText("Deploy")).toBe("Déployer");
+		expect(translateText("Logs")).toBe("Journaux");
+		expect(translateText("Domains")).toBe("Domaines");
+		expect(translateText("Drop")).toBe("Téléverser");
+	});
+
+	it("leaves product names in English", () => {
+		expect(translateText("Docker")).toBeNull();
+		expect(translateText("Traefik")).toBeNull();
+		expect(translateText("Nixpacks")).toBeNull();
 	});
 
 	it("never translates part of a string", () => {
@@ -45,6 +52,12 @@ describe("fr.json", () => {
 			expect(en).toBe(en.trim());
 			expect(fr_.trim()).not.toBe("");
 			expect(fr_).not.toMatch(/&(gt|lt|amp|quot|nbsp);/);
+		}
+	});
+
+	it("does not mix English verbs into French sentences", () => {
+		for (const fr_ of Object.values(fr as Record<string, string>)) {
+			expect(fr_).not.toMatch(/\b(deploy|redeploy|rebuild|deployments?)\b/i);
 		}
 	});
 });
