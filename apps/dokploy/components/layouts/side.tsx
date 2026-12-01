@@ -1287,21 +1287,25 @@ export default function Page({ children }: Props) {
 						<div className="flex items-center justify-between w-full px-4">
 							<div className="flex items-center gap-2">
 								<SidebarTrigger className="-ml-1" />
-								<Separator orientation="vertical" className="mr-2 h-4" />
-								<Breadcrumb>
-									<BreadcrumbList>
-										<BreadcrumbItem className="block">
-											<BreadcrumbLink asChild>
-												<Link
-													href={activeItem?.url || "/"}
-													className="flex items-center gap-1.5"
-												>
-													{activeItem?.title}
-												</Link>
-											</BreadcrumbLink>
-										</BreadcrumbItem>
-									</BreadcrumbList>
-								</Breadcrumb>
+								{activeItem && (
+									<>
+										<Separator orientation="vertical" className="mr-2 h-4" />
+										<Breadcrumb>
+											<BreadcrumbList>
+												<BreadcrumbItem className="block">
+													<BreadcrumbLink asChild>
+														<Link
+															href={activeItem.url || "/"}
+															className="flex items-center gap-1.5"
+														>
+															{activeItem.title}
+														</Link>
+													</BreadcrumbLink>
+												</BreadcrumbItem>
+											</BreadcrumbList>
+										</Breadcrumb>
+									</>
+								)}
 							</div>
 							{!isCloud && <TimeBadge />}
 						</div>

@@ -133,7 +133,7 @@ export const ShowBackups = ({
 							Please, go to{" "}
 							<Link
 								href="/dashboard/settings/destinations"
-								className="text-foreground"
+								className="text-foreground underline underline-offset-2"
 							>
 								S3 Destinations
 							</Link>{" "}

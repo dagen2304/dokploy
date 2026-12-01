@@ -1,14 +1,37 @@
 "use client";
 
 import type * as React from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
+// A table wider than its container can only be scrolled with the keyboard
+// if the container itself can take focus.
+const useScrollableFocus = () => {
+	const ref = useRef<HTMLDivElement>(null);
+	const [scrollable, setScrollable] = useState(false);
+	useEffect(() => {
+		const element = ref.current;
+		if (!element || typeof ResizeObserver === "undefined") return;
+		const update = () =>
+			setScrollable(element.scrollWidth > element.clientWidth + 1);
+		update();
+		const observer = new ResizeObserver(update);
+		observer.observe(element);
+		if (element.firstElementChild) observer.observe(element.firstElementChild);
+		return () => observer.disconnect();
+	}, []);
+	return { ref, scrollable };
+};
+
 function Table({ className, ...props }: React.ComponentProps<"table">) {
+	const { ref, scrollable } = useScrollableFocus();
 	return (
 		<div
+			ref={ref}
 			data-slot="table-container"
-			className="relative w-full overflow-x-auto"
+			tabIndex={scrollable ? 0 : undefined}
+			className="relative w-full overflow-x-auto rounded-sm focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
 		>
 			<table
 				data-slot="table"
@@ -106,11 +129,11 @@ function TableCaption({
 
 export {
 	Table,
-	TableHeader,
 	TableBody,
+	TableCaption,
+	TableCell,
 	TableFooter,
 	TableHead,
+	TableHeader,
 	TableRow,
-	TableCell,
-	TableCaption,
 };

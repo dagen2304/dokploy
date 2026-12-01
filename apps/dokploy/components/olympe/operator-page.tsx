@@ -382,7 +382,10 @@ export const OperatorPage = () => {
 												)
 											}
 										>
-											<SelectTrigger className="w-36">
+											<SelectTrigger
+												className="w-36"
+												aria-label={`Forfait de ${tenant.name}`}
+											>
 												<SelectValue />
 											</SelectTrigger>
 											<SelectContent>

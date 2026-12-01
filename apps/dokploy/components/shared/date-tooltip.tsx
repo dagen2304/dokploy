@@ -17,7 +17,7 @@ export const DateTooltip = ({ date, children, className }: Props) => {
 	return (
 		<TooltipProvider delayDuration={0}>
 			<Tooltip>
-				<TooltipTrigger>
+				<TooltipTrigger className="min-h-6 rounded-sm">
 					<span
 						className={cn(
 							"flex items-center text-muted-foreground text-left",

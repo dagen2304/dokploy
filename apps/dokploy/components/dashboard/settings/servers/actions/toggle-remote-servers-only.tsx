@@ -28,13 +28,17 @@ export const ToggleRemoteServersOnly = () => {
 	return (
 		<div className="flex items-center gap-4">
 			<Switch
+				id="remoteServersOnlyToggle"
 				checked={!!data?.remoteServersOnly}
 				onCheckedChange={handleToggle}
 			/>
 			<TooltipProvider delayDuration={0}>
 				<Tooltip>
 					<TooltipTrigger asChild>
-						<Label className="text-primary flex items-center gap-1.5 cursor-pointer">
+						<Label
+							htmlFor="remoteServersOnlyToggle"
+							className="text-primary flex items-center gap-1.5 cursor-pointer"
+						>
 							Remote Servers Only
 							<HelpCircle className="size-4 text-muted-foreground" />
 						</Label>
