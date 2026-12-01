@@ -51,6 +51,19 @@ export const getOlympeConfig = (env: Env = process.env) => {
 	if (protectedDomains.length === 0 && operatorAppsDomain) {
 		protectedDomains.push(parentDomain(operatorAppsDomain));
 	}
+	const landingHost =
+		env.OLYMPE_LANDING_HOST?.trim()
+			.toLowerCase()
+			.replace(/^https?:\/\//, "")
+			.replace(/\/.*$/, "") || null;
+	if (
+		landingHost &&
+		!protectedDomains.some(
+			(zone) => landingHost === zone || landingHost.endsWith(`.${zone}`),
+		)
+	) {
+		protectedDomains.push(landingHost);
+	}
 
 	return {
 		multiTenant: Boolean(operatorOrgId),
@@ -104,6 +117,10 @@ export const getOlympeConfig = (env: Env = process.env) => {
 			!flag(env.OLYMPE_SKIP_EMAIL_VERIFICATION),
 		buildConcurrencyEnforced: !flag(env.OLYMPE_DISABLE_BUILD_QUEUE),
 		tenantServerId: env.OLYMPE_TENANT_SERVER_ID?.trim() || null,
+		landingHost,
+		googleSignIn: Boolean(
+			env.GOOGLE_CLIENT_ID?.trim() && env.GOOGLE_CLIENT_SECRET?.trim(),
+		),
 	};
 };
 

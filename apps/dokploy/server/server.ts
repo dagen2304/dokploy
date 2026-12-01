@@ -3,6 +3,7 @@ import {
 	createDefaultMiddlewares,
 	createDefaultServerTraefikConfig,
 	createDefaultTraefikConfig,
+	getWebServerSettings,
 	IS_CLOUD,
 	initCancelDeployments,
 	initCronJobs,
@@ -17,6 +18,10 @@ import {
 } from "@dokploy/server";
 import { getOlympeConfig } from "@dokploy/server/services/olympe/config";
 import { initOlympeJobs } from "@dokploy/server/services/olympe/jobs";
+import {
+	landingRouteFor,
+	syncLandingRouter,
+} from "@dokploy/server/services/olympe/landing";
 import { config } from "dotenv";
 import next from "next";
 import packageInfo from "../package.json";
@@ -51,9 +56,28 @@ void app.prepare().then(async () => {
 		// Panel host only, without includeSubDomains: client apps live on
 		// subdomains of the same zone and choose their own HTTPS policy.
 		const sendHsts = getOlympeConfig().multiTenant;
+		const { landingHost } = getOlympeConfig();
+		const panelHost = landingHost
+			? await getWebServerSettings()
+					.then((settings) => settings?.host ?? null)
+					.catch(() => null)
+			: null;
 		const server = http.createServer((req, res) => {
 			if (sendHsts && req.headers["x-forwarded-proto"] === "https") {
 				res.setHeader("Strict-Transport-Security", "max-age=31536000");
+			}
+			const landing = landingRouteFor(req.headers.host, req.url, landingHost);
+			if (landing === "landing") {
+				const query = Object.fromEntries(
+					new URL(req.url ?? "/", "http://landing").searchParams,
+				);
+				void app.render(req, res, "/vitrine", query);
+				return;
+			}
+			if (landing === "redirect" && panelHost) {
+				res.writeHead(308, { Location: `https://${panelHost}${req.url}` });
+				res.end();
+				return;
 			}
 			handle(req, res);
 		});
@@ -73,6 +97,9 @@ void app.prepare().then(async () => {
 		console.log(`Server Started on: http://${HOST}:${PORT}`);
 		if (process.env.NODE_ENV === "production" && !IS_CLOUD) {
 			createDefaultMiddlewares();
+			await syncLandingRouter().catch((error) => {
+				console.error("[olympe] landing router", error);
+			});
 			await initializeNetwork();
 			await restoreInterruptedTraefik().catch((error) => {
 				console.error("Failed to restore Traefik:", error);

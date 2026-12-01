@@ -13,6 +13,7 @@ import {
 	useState,
 } from "react";
 import { OnboardingLayout } from "@/components/layouts/onboarding-layout";
+import { GoogleButton, OrDivider } from "@/components/olympe/google-button";
 import { Logo } from "@/components/shared/logo";
 import { Button } from "@/components/ui/button";
 import { CardContent, CardDescription, CardTitle } from "@/components/ui/card";
@@ -22,6 +23,7 @@ import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
 
 type Props = {
+	googleSignIn: boolean;
 	turnstileSiteKey: string | null;
 	termsUrl: string | null;
 	privacyUrl: string | null;
@@ -73,6 +75,7 @@ const Turnstile = ({
 };
 
 export default function Signup({
+	googleSignIn,
 	turnstileSiteKey,
 	termsUrl,
 	privacyUrl,
@@ -135,6 +138,16 @@ export default function Signup({
 					applications en quelques minutes.
 				</CardDescription>
 			</div>
+			{googleSignIn && (
+				<>
+					<GoogleButton
+						showConsent
+						termsUrl={termsUrl}
+						privacyUrl={privacyUrl}
+					/>
+					<OrDivider label="ou avec votre e-mail" />
+				</>
+			)}
 			<form onSubmit={submit} className="flex flex-col gap-4">
 				<div className="grid gap-4 sm:grid-cols-2">
 					<div className="flex flex-col gap-1.5">
@@ -267,6 +280,7 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
 	}
 	return {
 		props: {
+			googleSignIn: config.googleSignIn,
 			turnstileSiteKey: config.turnstileSiteKey,
 			termsUrl: config.termsUrl,
 			privacyUrl: config.privacyUrl,

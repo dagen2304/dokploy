@@ -104,6 +104,7 @@ export const olympeRouter = createTRPCRouter({
 		return {
 			multiTenant: config.multiTenant,
 			publicSignup: config.publicSignup,
+			googleSignIn: config.googleSignIn,
 			turnstileSiteKey: config.turnstileSiteKey,
 			termsUrl: config.termsUrl,
 			privacyUrl: config.privacyUrl,

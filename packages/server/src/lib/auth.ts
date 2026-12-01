@@ -29,6 +29,7 @@ import {
 	sendOlympePasswordResetEmail,
 	sendOlympeVerificationEmail,
 } from "../services/olympe/signup";
+import { isOAuthCallbackPath } from "../services/olympe/signup-messages";
 import { createAuditLog } from "../services/proprietary/audit-log";
 import { resolveOrganizationDefaultRole } from "../services/proprietary/license-key";
 import {
@@ -157,6 +158,12 @@ const createBetterAuth = () =>
 			google: {
 				clientId: process.env.GOOGLE_CLIENT_ID as string,
 				clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
+				// Same split as the sign-up form, so the client space is named
+				// after the first name.
+				mapProfileToUser: (profile) => ({
+					name: profile.given_name || profile.name,
+					lastName: profile.family_name ?? "",
+				}),
 			},
 		},
 		logger: {
@@ -327,6 +334,7 @@ const createBetterAuth = () =>
 									const refusal = await checkSelfSignup(
 										_user.email,
 										context?.request?.headers,
+										{ viaOAuth: isOAuthCallbackPath(context?.path) },
 									);
 									if (refusal) {
 										throw new APIError("BAD_REQUEST", { message: refusal });
