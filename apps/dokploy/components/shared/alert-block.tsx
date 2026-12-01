@@ -13,16 +13,16 @@ const iconMap = {
 	},
 	success: {
 		className:
-			"bg-green-50 dark:bg-green-950 text-green-600 dark:text-green-400",
+			"bg-green-50 dark:bg-green-950 text-green-800 dark:text-green-400",
 		icon: CheckCircle2,
 	},
 	warning: {
 		className:
-			"bg-orange-50 dark:bg-orange-950 text-orange-600 dark:text-orange-400",
+			"bg-orange-50 dark:bg-orange-950 text-orange-800 dark:text-orange-400",
 		icon: AlertCircle,
 	},
 	error: {
-		className: "bg-red-50 dark:bg-red-950 text-red-600 dark:text-red-400",
+		className: "bg-red-50 dark:bg-red-950 text-red-800 dark:text-red-400",
 		icon: AlertTriangle,
 	},
 };

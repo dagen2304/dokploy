@@ -155,7 +155,7 @@ export const ShowIconSettings = ({
 				<button
 					aria-label="Change service icon"
 					type="button"
-					className="relative group flex items-center justify-center"
+					className="relative group flex size-10 items-center justify-center rounded-md"
 				>
 					{icon ? (
 						// biome-ignore lint/performance/noImgElement: icon is data URL or base64

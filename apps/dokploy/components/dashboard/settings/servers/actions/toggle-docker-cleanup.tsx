@@ -1,4 +1,5 @@
 import { HelpCircle } from "lucide-react";
+import { useId } from "react";
 import { toast } from "sonner";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -14,6 +15,7 @@ interface Props {
 	serverId?: string;
 }
 export const ToggleDockerCleanup = ({ serverId }: Props) => {
+	const switchId = useId();
 	const { data, refetch } = api.settings.getWebServerSettings.useQuery(
 		undefined,
 		{
@@ -58,11 +60,18 @@ export const ToggleDockerCleanup = ({ serverId }: Props) => {
 
 	return (
 		<div className="flex items-center gap-4">
-			<Switch checked={!!enabled} onCheckedChange={handleToggle} />
+			<Switch
+				id={switchId}
+				checked={!!enabled}
+				onCheckedChange={handleToggle}
+			/>
 			<TooltipProvider delayDuration={0}>
 				<Tooltip>
 					<TooltipTrigger asChild>
-						<Label className="text-primary flex items-center gap-1.5 cursor-pointer">
+						<Label
+							htmlFor={switchId}
+							className="text-primary flex items-center gap-1.5 cursor-pointer"
+						>
 							Daily Docker Cleanup
 							<HelpCircle className="size-4 text-muted-foreground" />
 						</Label>

@@ -26,11 +26,18 @@ export const ToggleEnforceSSO = () => {
 
 	return (
 		<div className="flex items-center gap-4">
-			<Switch checked={!!data?.enforceSSO} onCheckedChange={handleToggle} />
+			<Switch
+				id="enforceSsoToggle"
+				checked={!!data?.enforceSSO}
+				onCheckedChange={handleToggle}
+			/>
 			<TooltipProvider delayDuration={0}>
 				<Tooltip>
 					<TooltipTrigger asChild>
-						<Label className="text-primary flex items-center gap-1.5 cursor-pointer">
+						<Label
+							htmlFor="enforceSsoToggle"
+							className="text-primary flex items-center gap-1.5 cursor-pointer"
+						>
 							Enforce SSO
 							<HelpCircle className="size-4 text-muted-foreground" />
 						</Label>
