@@ -4,6 +4,7 @@ import { sendEmail } from "@dokploy/server/verification/send-verification-email"
 import { and, count, eq, gte } from "drizzle-orm";
 import { getOlympeConfig } from "./config";
 import { ensureTenantNetwork } from "./network";
+import { SIGNUP_REFUSALS } from "./signup-messages";
 import { getTenant } from "./tenants";
 
 const DISPOSABLE_DOMAINS = [
@@ -79,15 +80,21 @@ const verifyTurnstile = async (token: string | null, ip: string) => {
 export const checkSelfSignup = async (
 	email: string,
 	headers?: Headers | null,
+	// The Google redirect cannot carry a Turnstile token; Google's own
+	// account checks stand in for it.
+	options: { viaOAuth?: boolean } = {},
 ): Promise<string | null> => {
 	const config = getOlympeConfig();
-	if (!config.publicSignup) return "Les inscriptions sont fermées.";
+	if (!config.publicSignup) return SIGNUP_REFUSALS.closed;
 	if (isDisposableEmail(email, config.blockedEmailDomains)) {
-		return "Les adresses e-mail jetables ne sont pas acceptées.";
+		return SIGNUP_REFUSALS.disposable;
 	}
 	const ip = clientIpFrom(headers);
-	if (!(await verifyTurnstile(headers?.get("x-turnstile-token") ?? null, ip))) {
-		return "La vérification anti-robot a échoué, réessayez.";
+	if (
+		!options.viaOAuth &&
+		!(await verifyTurnstile(headers?.get("x-turnstile-token") ?? null, ip))
+	) {
+		return SIGNUP_REFUSALS.captcha;
 	}
 	if (ip !== "unknown" && config.signupsPerIpPerDay > 0) {
 		const [row] = await db
@@ -103,7 +110,7 @@ export const checkSelfSignup = async (
 				),
 			);
 		if (Number(row?.value ?? 0) >= config.signupsPerIpPerDay) {
-			return "Trop d'inscriptions depuis cette connexion aujourd'hui, réessayez demain.";
+			return SIGNUP_REFUSALS.tooMany;
 		}
 	}
 	return null;

@@ -5,6 +5,7 @@ import {
 } from "@dokploy/server";
 import { validateRequest } from "@dokploy/server/lib/auth";
 import { getOlympeConfig } from "@dokploy/server/services/olympe/config";
+import { signupRefusalFromQuery } from "@dokploy/server/services/olympe/signup-messages";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Fingerprint } from "lucide-react";
 import type { GetServerSidePropsContext } from "next";
@@ -15,6 +16,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { OnboardingLayout } from "@/components/layouts/onboarding-layout";
+import { GoogleButton, OrDivider } from "@/components/olympe/google-button";
 import { SignInWithGithub } from "@/components/proprietary/auth/sign-in-with-github";
 import { SignInWithGoogle } from "@/components/proprietary/auth/sign-in-with-google";
 import { SignInWithSSO } from "@/components/proprietary/sso/sign-in-with-sso";
@@ -105,11 +107,12 @@ export default function Home({
 		const normalized = raw.replace(/[+_]/g, " ").toLowerCase();
 
 		setError(
-			normalized.includes("account not linked")
-				? "This account already exists but isn't linked to that sign-in provider yet. Contact your administrator to link it."
-				: normalized.includes("access denied")
-					? "Access was denied by the identity provider."
-					: "We couldn't complete sign-in. Please try again or contact your administrator.",
+			signupRefusalFromQuery(raw) ??
+				(normalized.includes("account not linked")
+					? "This account already exists but isn't linked to that sign-in provider yet. Contact your administrator to link it."
+					: normalized.includes("access denied")
+						? "Access was denied by the identity provider."
+						: "We couldn't complete sign-in. Please try again or contact your administrator."),
 		);
 
 		const { error: _removed, ...rest } = router.query;
@@ -251,6 +254,16 @@ export default function Home({
 		<>
 			{IS_CLOUD && <SignInWithGithub />}
 			{IS_CLOUD && <SignInWithGoogle />}
+			{!IS_CLOUD && olympeInfo?.googleSignIn && (
+				<div className="mb-4 flex flex-col gap-4">
+					<GoogleButton
+						showConsent={olympeInfo.publicSignup}
+						termsUrl={olympeInfo.termsUrl}
+						privacyUrl={olympeInfo.privacyUrl}
+					/>
+					<OrDivider label="ou avec votre e-mail" />
+				</div>
+			)}
 			<Form {...loginForm}>
 				<form
 					method="post"
