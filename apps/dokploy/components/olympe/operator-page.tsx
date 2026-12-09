@@ -46,6 +46,7 @@ import {
 } from "./format";
 import { MigrationCard } from "./migration-card";
 import { MonitoringCard } from "./monitoring-card";
+import { ScanCard } from "./scan-card";
 
 type Plan = RouterOutputs["olympe"]["operator"]["plans"][number];
 
@@ -567,6 +568,7 @@ export const OperatorPage = () => {
 			</Card>
 
 			<MonitoringCard />
+			<ScanCard />
 
 			<MigrationCard />
 

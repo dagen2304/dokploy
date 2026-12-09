@@ -135,6 +135,54 @@ export const olympeComposeSetting = pgTable("olympe_compose_setting", {
 	updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
+export const olympeSetting = pgTable("olympe_setting", {
+	key: text("key").primaryKey(),
+	value: text("value").notNull(),
+	updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const olympeScanResult = pgTable(
+	"olympe_scan_result",
+	{
+		serviceType: text("service_type")
+			.$type<"application" | "compose">()
+			.notNull(),
+		serviceId: text("service_id").notNull(),
+		image: text("image").notNull(),
+		organizationId: text("organization_id")
+			.notNull()
+			.references(() => organization.id, { onDelete: "cascade" }),
+		status: text("status").$type<"ok" | "error">().notNull(),
+		fixable: integer("fixable").notNull().default(0),
+		unfixed: integer("unfixed").notNull().default(0),
+		vulnerabilityIds: text("vulnerability_ids").notNull().default(""),
+		blocked: boolean("blocked").notNull().default(false),
+		deploymentId: text("deployment_id"),
+		scannedAt: timestamp("scanned_at").notNull().defaultNow(),
+	},
+	(table) => [
+		primaryKey({
+			columns: [table.serviceType, table.serviceId, table.image],
+		}),
+	],
+);
+
+export const olympeScanException = pgTable("olympe_scan_exception", {
+	exceptionId: text("exception_id")
+		.primaryKey()
+		.$defaultFn(() => nanoid()),
+	organizationId: text("organization_id")
+		.notNull()
+		.references(() => organization.id, { onDelete: "cascade" }),
+	applicationId: text("application_id"),
+	composeId: text("compose_id"),
+	vulnerabilityId: text("vulnerability_id").notNull(),
+	reason: text("reason").notNull(),
+	expiresAt: timestamp("expires_at").notNull(),
+	createdBy: text("created_by"),
+	createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const olympeTenantRelations = relations(olympeTenant, ({ one }) => ({
 	plan: one(olympePlan, {
 		fields: [olympeTenant.planId],

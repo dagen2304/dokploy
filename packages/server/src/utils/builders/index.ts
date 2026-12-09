@@ -11,6 +11,7 @@ import {
 	enforceTenantServicePolicy,
 	tenantContainerSpec,
 } from "../../services/olympe/enforce";
+import { applicationScanCommand } from "../../services/olympe/scan";
 import { getRegistryTag, uploadImageRemoteCommand } from "../cluster/upload";
 import { buildDokployLabels } from "../docker/dokploy-labels";
 import {
@@ -109,6 +110,9 @@ export const getBuildCommand = async (rawApplication: ApplicationNested) => {
 				break;
 		}
 	}
+
+	// Before the registry upload: a refused image must not be pushed either.
+	command += await applicationScanCommand(application);
 
 	if (
 		application.registry ||

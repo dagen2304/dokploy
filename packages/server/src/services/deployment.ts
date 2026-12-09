@@ -36,6 +36,7 @@ import {
 } from "./application";
 import { findBackupById } from "./backup";
 import { type Compose, findComposeById, updateCompose } from "./compose";
+import { recordScanFromDeployment } from "./olympe/scan";
 import {
 	findPreviewDeploymentById,
 	type PreviewDeployment,
@@ -990,6 +991,9 @@ export const updateDeploymentStatus = async (
 	if (deploymentStatus === "done" || deploymentStatus === "error") {
 		trackDeploymentResult(deploymentId, deploymentStatus).catch((error) =>
 			console.error("Failed to track deployment result", error),
+		);
+		recordScanFromDeployment(deploymentId).catch((error) =>
+			console.error("[olympe] scan result", error),
 		);
 	}
 

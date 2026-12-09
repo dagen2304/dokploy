@@ -95,6 +95,39 @@ CREATE TABLE IF NOT EXISTS "olympe_compose_setting" (
 	"zero_downtime" boolean DEFAULT false NOT NULL,
 	"updated_at" timestamp DEFAULT now() NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS "olympe_setting" (
+	"key" text PRIMARY KEY NOT NULL,
+	"value" text NOT NULL,
+	"updated_at" timestamp DEFAULT now() NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS "olympe_scan_result" (
+	"service_type" text NOT NULL,
+	"service_id" text NOT NULL,
+	"image" text NOT NULL,
+	"organization_id" text NOT NULL REFERENCES "organization"("id") ON DELETE CASCADE,
+	"status" text NOT NULL,
+	"fixable" integer DEFAULT 0 NOT NULL,
+	"unfixed" integer DEFAULT 0 NOT NULL,
+	"vulnerability_ids" text DEFAULT '' NOT NULL,
+	"blocked" boolean DEFAULT false NOT NULL,
+	"deployment_id" text,
+	"scanned_at" timestamp DEFAULT now() NOT NULL,
+	PRIMARY KEY ("service_type", "service_id", "image")
+);
+
+CREATE TABLE IF NOT EXISTS "olympe_scan_exception" (
+	"exception_id" text PRIMARY KEY NOT NULL,
+	"organization_id" text NOT NULL REFERENCES "organization"("id") ON DELETE CASCADE,
+	"application_id" text REFERENCES "application"("applicationId") ON DELETE CASCADE,
+	"compose_id" text REFERENCES "compose"("composeId") ON DELETE CASCADE,
+	"vulnerability_id" text NOT NULL,
+	"reason" text NOT NULL,
+	"expires_at" timestamp NOT NULL,
+	"created_by" text,
+	"created_at" timestamp DEFAULT now() NOT NULL
+);
 `;
 
 type SeedPlan = {
