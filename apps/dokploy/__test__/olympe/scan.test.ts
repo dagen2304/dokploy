@@ -1,5 +1,5 @@
-import { execFileSync } from "node:child_process";
-import { chmodSync, mkdtempSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { chmodSync, existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -132,5 +132,50 @@ describe("scan settings", () => {
 			true,
 		);
 		expect(scannerImage({ OLYMPE_TRIVY_IMAGE: " custom:1 " })).toBe("custom:1");
+	});
+});
+
+// The real Trivy binary, when present (TRIVY_BIN or on PATH), renders a stored
+// report through the generated template: this is the part a fake docker
+// cannot check.
+const trivyBin =
+	process.env.TRIVY_BIN ??
+	(spawnSync("trivy", ["--version"]).status === 0 ? "trivy" : null);
+
+describe.skipIf(
+	!trivyBin || (process.env.TRIVY_BIN && !existsSync(process.env.TRIVY_BIN)),
+)("scan script with the real Trivy", () => {
+	it("parses the report Trivy renders with our template", () => {
+		const bin = mkdtempSync(join(tmpdir(), "olympe-scan-real-"));
+		const fixture = join(__dirname, "fixtures", "trivy-report.json");
+		writeFileSync(
+			join(bin, "docker"),
+			`#!/bin/sh
+for arg; do case "$arg" in *:/olympe:ro) dir="\${arg%:/olympe:ro}" ;; esac; done
+exec ${JSON.stringify(trivyBin)} convert --quiet --format template --template "@$dir/report.tpl" ${JSON.stringify(fixture)}
+`,
+		);
+		chmodSync(join(bin, "docker"), 0o755);
+		const script = `set -e
+${scanPreamble({ mode: "block", ignore: [], scanner: "aquasec/trivy:test" })}
+olympe_scan 'shop:latest'
+olympe_scan_verdict`;
+		const result = spawnSync("/usr/bin/dash", ["-c", script], {
+			env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+			encoding: "utf8",
+		});
+		expect(result.status).toBe(1);
+		expect(parseScanLog(result.stdout).scans).toEqual([
+			{
+				image: "shop:latest",
+				status: "ok",
+				fixable: 2,
+				unfixed: 1,
+				ids: ["CVE-2024-0001", "GHSA-xxxx-yyyy-zzzz"],
+			},
+		]);
+		expect(result.stdout).toContain(
+			"❌ CVE-2024-0001 · openssl 3.0.1, corrigée en 3.0.13 (shop:latest (debian 12.4))",
+		);
 	});
 });

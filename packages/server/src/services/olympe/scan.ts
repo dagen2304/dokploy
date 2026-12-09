@@ -63,7 +63,9 @@ export const setScanMode = async (mode: ScanMode) => {
 		});
 };
 
-const REPORT_TEMPLATE = `{{- range .Results }}{{ $target := .Target }}{{ range .Vulnerabilities }}{{ if .FixedVersion }}FIX{{ else }}NOFIX{{ end }}|{{ .VulnerabilityID }}|{{ .PkgName }}|{{ .InstalledVersion }}|{{ .FixedVersion }}|{{ $target }}
+// Trivy runs templates against the list of results itself, not the whole
+// report: the root is ranged over with `.`, there is no `.Results` field.
+const REPORT_TEMPLATE = `{{- range . }}{{ $target := .Target }}{{ range .Vulnerabilities }}{{ if .FixedVersion }}FIX{{ else }}NOFIX{{ end }}|{{ .VulnerabilityID }}|{{ .PkgName }}|{{ .InstalledVersion }}|{{ .FixedVersion }}|{{ $target }}
 {{ end }}{{ end }}`;
 
 // POSIX sh: the deployment shells are not guaranteed to be bash. Each image
