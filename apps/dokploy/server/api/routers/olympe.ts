@@ -39,6 +39,13 @@ import {
 } from "@dokploy/server/services/olympe/migration";
 import { isolateExistingServices } from "@dokploy/server/services/olympe/network";
 import { getOrganizationUsage } from "@dokploy/server/services/olympe/quotas";
+import {
+	addScanException,
+	MAX_EXCEPTION_DAYS,
+	removeScanException,
+	scanOverview,
+	setScanMode,
+} from "@dokploy/server/services/olympe/scan";
 import { hasSelfSignedUp } from "@dokploy/server/services/olympe/signup";
 import {
 	composesOf,
@@ -339,6 +346,32 @@ ${simulated ? '<p class="warn">Paiement simulé : document de test sans valeur c
 			await monitorServers();
 			return true;
 		}),
+		scan: operatorProcedure.query(() => scanOverview()),
+		setScanMode: operatorProcedure
+			.input(z.object({ mode: z.enum(["off", "warn", "block"]) }))
+			.mutation(async ({ input }) => {
+				await setScanMode(input.mode);
+				return true;
+			}),
+		addScanException: operatorProcedure
+			.input(
+				z.object({
+					serviceType: z.enum(["application", "compose"]),
+					serviceId: z.string().min(1),
+					vulnerabilityId: z.string().min(3).max(64),
+					reason: z.string().trim().min(3).max(300),
+					days: z.number().int().min(1).max(MAX_EXCEPTION_DAYS),
+				}),
+			)
+			.mutation(({ input, ctx }) =>
+				addScanException({ ...input, createdBy: ctx.user.id }),
+			),
+		removeScanException: operatorProcedure
+			.input(z.object({ exceptionId: z.string().min(1) }))
+			.mutation(async ({ input }) => {
+				await removeScanException(input.exceptionId);
+				return true;
+			}),
 		testAlert: operatorProcedure.mutation(() =>
 			sendOperatorAlert("alerte de test", [
 				"Si vous lisez ce message, les alertes Olympe arrivent bien sur ce canal.",

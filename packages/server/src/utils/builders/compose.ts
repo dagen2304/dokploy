@@ -11,6 +11,7 @@ import {
 	type RolloutPlan,
 	rolloutScript,
 } from "../../services/olympe/rollout";
+import { composeScanCommand } from "../../services/olympe/scan";
 import { writeDomainsToCompose } from "../docker/domain";
 import {
 	encodeBase64,
@@ -49,6 +50,11 @@ export const getBuildComposeCommand = async (rawCompose: ComposeNested) => {
 		else plan.rollout = planRollout(spec);
 	});
 	const dockerEnv = `env -i PATH="$PATH" HOME="$HOME" ${exportEnvCommand} ${dockerConfig.env}`;
+	const scanCommand = await composeScanCommand(
+		compose,
+		`${dockerEnv} docker ${composeBaseCommand(compose, mounts.length > 0 ? projectPath : undefined)}`,
+		dockerEnv,
+	);
 	const deployCommand = plan.rollout
 		? rolloutScript({
 				dockerCompose: `${dockerEnv} docker ${composeBaseCommand(compose, mounts.length > 0 ? projectPath : undefined)}`,
@@ -87,6 +93,7 @@ Compose Type: ${composeType} ✅${zeroDowntime ? "\nZero downtime: ✅" : ""}`;
 		cd ${quote([projectPath])};
 
 		${compose.isolatedDeployment ? `docker network inspect ${compose.appName} >/dev/null 2>&1 || docker network create ${compose.composeType === "stack" ? "--driver overlay" : ""} --attachable ${compose.appName}` : ""}
+		${scanCommand}
 		${deployCommand}
 		${compose.isolatedDeployment ? `docker network connect ${compose.appName} $(docker ps --filter "name=dokploy-traefik" -q) >/dev/null 2>&1` : ""}
 
