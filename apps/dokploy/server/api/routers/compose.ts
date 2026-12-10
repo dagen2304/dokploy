@@ -44,6 +44,7 @@ import {
 	getZeroDowntime,
 	setZeroDowntime,
 } from "@dokploy/server/services/olympe/rollout";
+import { serviceScanSummary } from "@dokploy/server/services/olympe/scan";
 import {
 	addNewService,
 	checkEnvironmentAccess,
@@ -53,7 +54,6 @@ import {
 	findMemberByUserId,
 	hasPermission,
 } from "@dokploy/server/services/permission";
-
 import {
 	type CompleteTemplate,
 	fetchTemplateFiles,
@@ -217,6 +217,20 @@ export const composeRouter = createTRPCRouter({
 				});
 			}
 			return getZeroDowntime(input.composeId);
+		}),
+	scanResult: protectedProcedure
+		.input(apiFindCompose)
+		.query(async ({ input, ctx }) => {
+			await checkServiceAccess(ctx, input.composeId, "read");
+			const compose = await findComposeById(input.composeId);
+			const organizationId = compose.environment.project.organizationId;
+			if (organizationId !== ctx.session.activeOrganizationId) {
+				throw new TRPCError({
+					code: "UNAUTHORIZED",
+					message: "You are not authorized to access this compose",
+				});
+			}
+			return serviceScanSummary("compose", input.composeId, organizationId);
 		}),
 	setZeroDowntime: protectedProcedure
 		.input(apiFindCompose.extend({ enabled: z.boolean() }))

@@ -40,6 +40,7 @@ import {
 import { db } from "@dokploy/server/db";
 import { canEditDeployGitSource } from "@dokploy/server/services/git-provider";
 import { stopRunningDeployment } from "@dokploy/server/services/olympe/build-control";
+import { serviceScanSummary } from "@dokploy/server/services/olympe/scan";
 import {
 	addNewService,
 	checkEnvironmentAccess,
@@ -48,7 +49,6 @@ import {
 	findMemberByUserId,
 	hasPermission,
 } from "@dokploy/server/services/permission";
-
 import { TRPCError } from "@trpc/server";
 import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
@@ -259,6 +259,24 @@ export const applicationRouter = createTRPCRouter({
 			};
 		}),
 
+	scanResult: protectedProcedure
+		.input(apiFindOneApplication)
+		.query(async ({ input, ctx }) => {
+			await checkServiceAccess(ctx, input.applicationId, "read");
+			const application = await findApplicationById(input.applicationId);
+			const organizationId = application.environment.project.organizationId;
+			if (organizationId !== ctx.session.activeOrganizationId) {
+				throw new TRPCError({
+					code: "UNAUTHORIZED",
+					message: "You are not authorized to access this application",
+				});
+			}
+			return serviceScanSummary(
+				"application",
+				input.applicationId,
+				organizationId,
+			);
+		}),
 	one: protectedProcedure
 		.input(apiFindOneApplication)
 		.query(async ({ input, ctx }) => {

@@ -3,6 +3,7 @@ import {
 	bigint,
 	boolean,
 	integer,
+	jsonb,
 	pgTable,
 	primaryKey,
 	real,
@@ -156,6 +157,18 @@ export const olympeScanResult = pgTable(
 		fixable: integer("fixable").notNull().default(0),
 		unfixed: integer("unfixed").notNull().default(0),
 		vulnerabilityIds: text("vulnerability_ids").notNull().default(""),
+		findings: jsonb("findings")
+			.$type<
+				{
+					id: string;
+					pkg: string;
+					installed: string;
+					fixed: string | null;
+					target: string;
+				}[]
+			>()
+			.notNull()
+			.default([]),
 		blocked: boolean("blocked").notNull().default(false),
 		deploymentId: text("deployment_id"),
 		scannedAt: timestamp("scanned_at").notNull().defaultNow(),
