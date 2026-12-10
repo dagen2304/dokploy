@@ -38,6 +38,7 @@ import { ContainerPaidMonitoring } from "@/components/dashboard/monitoring/paid/
 import { AssignNetworks } from "@/components/dashboard/networks/assign-networks";
 import { TransferService } from "@/components/dashboard/shared/transfer-service";
 import { DashboardLayout } from "@/components/layouts/dashboard-layout";
+import { ServiceSecurityCard } from "@/components/olympe/service-security-card";
 import { ServiceStatusBadge } from "@/components/olympe/service-status-badge";
 import { AdvanceBreadcrumb } from "@/components/shared/advance-breadcrumb";
 import { StatusTooltip } from "@/components/shared/status-tooltip";
@@ -301,6 +302,10 @@ const Service = (
 									<TabsContent value="general">
 										<div className="flex flex-col gap-4 pt-2.5">
 											<ShowGeneralApplication applicationId={applicationId} />
+											<ServiceSecurityCard
+												type="application"
+												id={applicationId}
+											/>
 										</div>
 									</TabsContent>
 									{permissions?.envVars.read && (

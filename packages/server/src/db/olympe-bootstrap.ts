@@ -117,6 +117,8 @@ CREATE TABLE IF NOT EXISTS "olympe_scan_result" (
 	PRIMARY KEY ("service_type", "service_id", "image")
 );
 
+ALTER TABLE "olympe_scan_result" ADD COLUMN IF NOT EXISTS "findings" jsonb DEFAULT '[]'::jsonb NOT NULL;
+
 CREATE TABLE IF NOT EXISTS "olympe_scan_exception" (
 	"exception_id" text PRIMARY KEY NOT NULL,
 	"organization_id" text NOT NULL REFERENCES "organization"("id") ON DELETE CASCADE,

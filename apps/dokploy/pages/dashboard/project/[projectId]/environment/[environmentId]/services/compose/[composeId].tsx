@@ -36,6 +36,7 @@ import { ComposePaidMonitoring } from "@/components/dashboard/monitoring/paid/co
 import { AssignComposeNetworks } from "@/components/dashboard/networks/assign-compose-networks";
 import { TransferService } from "@/components/dashboard/shared/transfer-service";
 import { DashboardLayout } from "@/components/layouts/dashboard-layout";
+import { ServiceSecurityCard } from "@/components/olympe/service-security-card";
 import { ServiceStatusBadge } from "@/components/olympe/service-status-badge";
 import { ZeroDowntimeCard } from "@/components/olympe/zero-downtime-card";
 import { AdvanceBreadcrumb } from "@/components/shared/advance-breadcrumb";
@@ -295,6 +296,7 @@ const Service = (
 									<TabsContent value="general">
 										<div className="flex flex-col gap-4 pt-2.5">
 											<ShowGeneralCompose composeId={composeId} />
+											<ServiceSecurityCard type="compose" id={composeId} />
 										</div>
 									</TabsContent>
 									{permissions?.envVars.read && (

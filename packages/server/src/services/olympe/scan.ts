@@ -241,18 +241,57 @@ export const activeExceptionIds = async (filter: {
 	return [...new Set(rows.map((row) => row.id))];
 };
 
+export type ScanFinding = {
+	id: string;
+	pkg: string;
+	installed: string;
+	fixed: string | null;
+	target: string;
+};
+
 export type ParsedScan = {
 	image: string;
 	status: "ok" | "error";
 	fixable: number;
 	unfixed: number;
 	ids: string[];
+	findings: ScanFinding[];
 };
 
+const MAX_STORED_FINDINGS = 100;
+const SCAN_START = "🔎 Analyse de sécurité de ";
+const FIXABLE_LINE = /^\s*❌ (\S+) · (\S+) (\S+), corrigée en (\S+) \((.*)\)$/u;
+const UNFIXED_LINE =
+	/^\s*⚠️ (\S+) · (\S+) (\S+), pas encore de correctif \((.*)\)$/u;
+
+// Reads back what the scan script printed: the machine summary of each image
+// and, for the client's service page, the detail of every vulnerability.
 export const parseScanLog = (log: string) => {
 	const scans = new Map<string, ParsedScan>();
 	let blocked = false;
+	let pending: ScanFinding[] = [];
 	for (const line of log.split("\n")) {
+		if (line.includes(SCAN_START)) {
+			pending = [];
+			continue;
+		}
+		const fixable = FIXABLE_LINE.exec(line);
+		const unfixed = fixable ? null : UNFIXED_LINE.exec(line);
+		if (fixable || unfixed) {
+			const [, id, pkg, installed] = (fixable ?? unfixed) as RegExpExecArray;
+			if (isValidVulnerabilityId(id as string)) {
+				pending.push({
+					id: id as string,
+					pkg: pkg as string,
+					installed: installed as string,
+					fixed: fixable ? (fixable[4] as string) : null,
+					target: (fixable
+						? fixable[5]
+						: (unfixed as RegExpExecArray)[4]) as string,
+				});
+			}
+			continue;
+		}
 		const at = line.indexOf(SCAN_MARKER);
 		if (at === -1) continue;
 		const fields = Object.fromEntries(
@@ -278,7 +317,9 @@ export const parseScanLog = (log: string) => {
 			fixable: Number.parseInt(fields.fixable ?? "", 10) || 0,
 			unfixed: Number.parseInt(fields.unfixed ?? "", 10) || 0,
 			ids: (fields.ids ?? "").split(",").filter(isValidVulnerabilityId),
+			findings: pending.slice(0, MAX_STORED_FINDINGS),
 		});
+		pending = [];
 	}
 	return { scans: [...scans.values()], blocked };
 };
@@ -330,7 +371,10 @@ export const recordScanFromDeployment = async (deploymentId: string) => {
 			: null;
 	if (!service || !isClientOrganization(service.organizationId)) return;
 
-	const command = `grep -F ${quote([SCAN_MARKER])} ${quote([deployment.logPath])} || true`;
+	const patterns = [SCAN_MARKER, SCAN_START, "   ❌ ", "   ⚠️ "]
+		.map((pattern) => `-e ${quote([pattern])}`)
+		.join(" ");
+	const command = `grep -F ${patterns} ${quote([deployment.logPath])} || true`;
 	const { stdout } = service.serverId
 		? await execAsyncRemote(service.serverId, command)
 		: await execAsync(command);
@@ -356,6 +400,7 @@ export const recordScanFromDeployment = async (deploymentId: string) => {
 				fixable: scan.fixable,
 				unfixed: scan.unfixed,
 				vulnerabilityIds: scan.ids.join(","),
+				findings: scan.findings,
 				blocked: blocked && scan.fixable > 0,
 				deploymentId,
 			})),
@@ -512,4 +557,39 @@ export const removeScanException = async (exceptionId: string) => {
 	await db
 		.delete(olympeScanException)
 		.where(eq(olympeScanException.exceptionId, exceptionId));
+};
+
+// The last scan of one client service, for its own page. Null when the
+// service is not scanned at all (operator space, single-tenant install).
+export const serviceScanSummary = async (
+	serviceType: ScanServiceType,
+	serviceId: string,
+	organizationId: string,
+) => {
+	if (!isMultiTenant() || !isClientOrganization(organizationId)) return null;
+	const images = await db
+		.select({
+			image: olympeScanResult.image,
+			status: olympeScanResult.status,
+			fixable: olympeScanResult.fixable,
+			unfixed: olympeScanResult.unfixed,
+			findings: olympeScanResult.findings,
+			blocked: olympeScanResult.blocked,
+			scannedAt: olympeScanResult.scannedAt,
+		})
+		.from(olympeScanResult)
+		.where(
+			and(
+				eq(olympeScanResult.serviceType, serviceType),
+				eq(olympeScanResult.serviceId, serviceId),
+				eq(olympeScanResult.organizationId, organizationId),
+			),
+		)
+		.orderBy(olympeScanResult.image);
+	const exceptions = await activeExceptionIds(
+		serviceType === "application"
+			? { applicationId: serviceId }
+			: { composeId: serviceId },
+	);
+	return { mode: await getScanMode(), images, exceptions };
 };
