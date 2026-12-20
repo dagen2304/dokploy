@@ -8,6 +8,11 @@ import {
 } from "@dokploy/server/index";
 import { getOlympeConfig } from "@dokploy/server/services/olympe/config";
 import { sendOlympeInvitationEmail } from "@dokploy/server/services/olympe/invitations";
+import {
+	invitationProjectNames,
+	projectsInOrganization,
+	saveInvitationProjects,
+} from "@dokploy/server/services/olympe/project-members";
 import { isClientOrganization } from "@dokploy/server/services/olympe/tenancy";
 import { TRPCError } from "@trpc/server";
 import { and, desc, eq, exists } from "drizzle-orm";
@@ -305,11 +310,27 @@ export const organizationRouter = createTRPCRouter({
 			z.object({
 				email: z.string().email(),
 				role: z.string().min(1),
+				projectIds: z.array(z.string().min(1)).max(100).optional(),
 			}),
 		)
 		.mutation(async ({ ctx, input }) => {
 			const orgId = ctx.session.activeOrganizationId;
 			const email = input.email.toLowerCase();
+			// Admins see the whole space anyway: projects only scope members.
+			const invitedProjects =
+				input.role === "member" && input.projectIds?.length
+					? await projectsInOrganization(orgId, [...new Set(input.projectIds)])
+					: [];
+			if (
+				input.role === "member" &&
+				input.projectIds?.length &&
+				invitedProjects.length !== new Set(input.projectIds).size
+			) {
+				throw new TRPCError({
+					code: "BAD_REQUEST",
+					message: "Un des projets choisis n'appartient pas à cet espace.",
+				});
+			}
 
 			if (IS_CLOUD) {
 				await assertMemberLimit(orgId);
@@ -401,6 +422,12 @@ export const organizationRouter = createTRPCRouter({
 				})
 				.returning();
 
+			if (created && invitedProjects.length > 0) {
+				await saveInvitationProjects(
+					created.id,
+					invitedProjects.map((project) => project.projectId),
+				);
+			}
 			if (IS_CLOUD && created) {
 				const host =
 					process.env.NODE_ENV === "development"
@@ -435,6 +462,7 @@ export const organizationRouter = createTRPCRouter({
 					inviterName: ctx.user.name?.trim() || ctx.user.email,
 					role: input.role,
 					link: `${await getDokployUrl()}/invitation?token=${created.id}`,
+					projectNames: invitedProjects.map((project) => project.name),
 				})
 					.then(() => true)
 					.catch((error) => {
@@ -453,10 +481,17 @@ export const organizationRouter = createTRPCRouter({
 		}),
 
 	allInvitations: withPermission("member", "create").query(async ({ ctx }) => {
-		return await db.query.invitation.findMany({
+		const invitations = await db.query.invitation.findMany({
 			where: eq(invitation.organizationId, ctx.session.activeOrganizationId),
 			orderBy: [desc(invitation.status), desc(invitation.expiresAt)],
 		});
+		const projectNames = await invitationProjectNames(
+			invitations.map((row) => row.id),
+		);
+		return invitations.map((row) => ({
+			...row,
+			projectNames: projectNames.get(row.id) ?? [],
+		}));
 	}),
 	removeInvitation: withPermission("member", "create")
 		.input(z.object({ invitationId: z.string() }))

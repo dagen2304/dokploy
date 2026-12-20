@@ -119,6 +119,20 @@ CREATE TABLE IF NOT EXISTS "olympe_scan_result" (
 
 ALTER TABLE "olympe_scan_result" ADD COLUMN IF NOT EXISTS "findings" jsonb DEFAULT '[]'::jsonb NOT NULL;
 
+CREATE TABLE IF NOT EXISTS "olympe_invitation_project" (
+	"invitation_id" text NOT NULL REFERENCES "invitation"("id") ON DELETE CASCADE,
+	"project_id" text NOT NULL REFERENCES "project"("projectId") ON DELETE CASCADE,
+	PRIMARY KEY ("invitation_id", "project_id")
+);
+
+CREATE TABLE IF NOT EXISTS "olympe_member_project" (
+	"member_id" text NOT NULL REFERENCES "member"("id") ON DELETE CASCADE,
+	"project_id" text NOT NULL REFERENCES "project"("projectId") ON DELETE CASCADE,
+	"organization_id" text NOT NULL REFERENCES "organization"("id") ON DELETE CASCADE,
+	"created_at" timestamp DEFAULT now() NOT NULL,
+	PRIMARY KEY ("member_id", "project_id")
+);
+
 CREATE TABLE IF NOT EXISTS "olympe_scan_exception" (
 	"exception_id" text PRIMARY KEY NOT NULL,
 	"organization_id" text NOT NULL REFERENCES "organization"("id") ON DELETE CASCADE,

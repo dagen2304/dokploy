@@ -22,6 +22,7 @@ import {
 	getUserByToken,
 } from "../services/admin";
 import { getOlympeConfig } from "../services/olympe/config";
+import { applyInvitationProjects } from "../services/olympe/project-members";
 import {
 	checkSelfSignup,
 	createClientSpace,
@@ -614,6 +615,17 @@ const createBetterAuth = () =>
 				dynamicAccessControl: {
 					enabled: true,
 					maximumRolesPerOrganization: 10,
+				},
+				organizationHooks: {
+					afterAcceptInvitation: async ({ invitation, member }) => {
+						await applyInvitationProjects({
+							invitationId: invitation.id,
+							memberId: member.id,
+							organizationId: invitation.organizationId,
+						}).catch((error) =>
+							console.error("[olympe] invitation projects", error),
+						);
+					},
 				},
 			}),
 			admin(

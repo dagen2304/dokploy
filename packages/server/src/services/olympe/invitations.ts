@@ -20,11 +20,13 @@ export const invitationEmail = ({
 	inviterName,
 	role,
 	link,
+	projectNames = [],
 }: {
 	organizationName: string;
 	inviterName: string;
 	role: string;
 	link: string;
+	projectNames?: string[];
 }) => {
 	const space = escapeHtml(organizationName);
 	const inviter = escapeHtml(inviterName);
@@ -33,6 +35,11 @@ export const invitationEmail = ({
 		subject: `Olympe — invitation à rejoindre ${organizationName}`,
 		html: `<p>Bonjour,</p>
 <p>${inviter} vous invite à rejoindre l'espace <strong>${space}</strong> sur Olympe, en tant que ${roleLabel}.</p>
+${
+	projectNames.length > 0
+		? `<p>Vous aurez accès ${projectNames.length > 1 ? "aux projets" : "au projet"} : ${projectNames.map((name) => `<strong>${escapeHtml(name)}</strong>`).join(", ")}.</p>`
+		: ""
+}
 <p><a href="${escapeHtml(link)}">Accepter l'invitation</a></p>
 <p>Ce lien est valable 48 heures. Si vous avez déjà un compte Olympe, connectez-vous avec la même adresse e-mail pour accepter ; sinon, vous pourrez créer votre compte depuis ce lien.</p>
 <p>Si vous ne connaissez pas cette personne, ignorez ce message.</p>`,
@@ -45,6 +52,7 @@ export const sendOlympeInvitationEmail = async (input: {
 	inviterName: string;
 	role: string;
 	link: string;
+	projectNames?: string[];
 }) => {
 	const { subject, html } = invitationEmail(input);
 	await sendEmail({ email: input.email, subject, text: html });

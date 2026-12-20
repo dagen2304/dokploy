@@ -1,5 +1,6 @@
 import { evaluateTenantRequest } from "@dokploy/server/services/olympe/guard";
 import { invitationEmail } from "@dokploy/server/services/olympe/invitations";
+import { needsProjectMemberSync } from "@dokploy/server/services/olympe/project-members";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 describe("invitation email", () => {
@@ -67,5 +68,44 @@ describe("member creation by clients", () => {
 				input: {},
 			}),
 		).resolves.toBeUndefined();
+	});
+});
+
+describe("project-scoped invitations", () => {
+	it("lists the invited projects in the email", () => {
+		const { html } = invitationEmail({
+			organizationName: "Espace de Awa",
+			inviterName: "Awa",
+			role: "member",
+			link: "https://panel.ktc-org.com/invitation?token=abc",
+			projectNames: ["Boutique", "<Blog>"],
+		});
+		expect(html).toContain(
+			"Vous aurez accès aux projets : <strong>Boutique</strong>, <strong>&lt;Blog&gt;</strong>.",
+		);
+	});
+
+	it("resyncs project members after anything that adds content or changes grants", () => {
+		for (const path of [
+			"application.create",
+			"compose.create",
+			"compose.deployTemplate",
+			"postgres.create",
+			"environment.create",
+			"environment.duplicate",
+			"project.duplicate",
+			"projectExportImport.import",
+			"user.assignPermissions",
+		]) {
+			expect(needsProjectMemberSync(path)).toBe(true);
+		}
+		for (const path of [
+			"application.deploy",
+			"application.update",
+			"domain.create",
+			"user.update",
+		]) {
+			expect(needsProjectMemberSync(path)).toBe(false);
+		}
 	});
 });
