@@ -196,6 +196,26 @@ export const olympeScanException = pgTable("olympe_scan_exception", {
 	createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+export const olympeInvitationProject = pgTable(
+	"olympe_invitation_project",
+	{
+		invitationId: text("invitation_id").notNull(),
+		projectId: text("project_id").notNull(),
+	},
+	(table) => [primaryKey({ columns: [table.invitationId, table.projectId] })],
+);
+
+export const olympeMemberProject = pgTable(
+	"olympe_member_project",
+	{
+		memberId: text("member_id").notNull(),
+		projectId: text("project_id").notNull(),
+		organizationId: text("organization_id").notNull(),
+		createdAt: timestamp("created_at").notNull().defaultNow(),
+	},
+	(table) => [primaryKey({ columns: [table.memberId, table.projectId] })],
+);
+
 export const olympeTenantRelations = relations(olympeTenant, ({ one }) => ({
 	plan: one(olympePlan, {
 		fields: [olympeTenant.planId],

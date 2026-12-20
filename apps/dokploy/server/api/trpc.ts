@@ -13,6 +13,10 @@ import { hasValidLicense } from "@dokploy/server/index";
 import type { statements } from "@dokploy/server/lib/access-control";
 import { validateRequest } from "@dokploy/server/lib/auth";
 import { evaluateTenantRequest } from "@dokploy/server/services/olympe/guard";
+import {
+	needsProjectMemberSync,
+	syncProjectMembers,
+} from "@dokploy/server/services/olympe/project-members";
 import { runWithOrganization } from "@dokploy/server/services/olympe/request-context";
 import { isOperatorOrganization } from "@dokploy/server/services/olympe/tenancy";
 import {
@@ -167,7 +171,13 @@ const olympeBase = t.procedure.use(
 			input: await getRawInput().catch(() => undefined),
 			user: ctx.user as { email?: string; emailVerified?: boolean } | null,
 		});
-		return runWithOrganization(organizationId, () => next());
+		const result = await runWithOrganization(organizationId, () => next());
+		if (result.ok && type === "mutation" && needsProjectMemberSync(path)) {
+			syncProjectMembers(organizationId).catch((error) =>
+				console.error("[olympe] project members", error),
+			);
+		}
+		return result;
 	},
 );
 

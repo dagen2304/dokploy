@@ -102,6 +102,14 @@ export const ShowInvitations = () => {
 																>
 																	{invitation.role}
 																</Badge>
+																{invitation.projectNames.length > 0 && (
+																	<div
+																		className="mt-1 text-xs text-muted-foreground"
+																		data-no-translate
+																	>
+																		{invitation.projectNames.join(", ")}
+																	</div>
+																)}
 															</TableCell>
 															<TableCell className="text-center">
 																<Badge

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { AlertBlock } from "@/components/shared/alert-block";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
 	Dialog,
 	DialogContent,
@@ -44,6 +45,7 @@ const addInvitation = z
 			.email({ message: "Invalid email" }),
 		role: z.string().min(1, "Role is required"),
 		notificationId: z.string().optional(),
+		projectIds: z.array(z.string()).optional(),
 		password: z.string().optional(),
 		confirmPassword: z.string().optional(),
 	})
@@ -108,6 +110,13 @@ export const AddInvitation = () => {
 		api.user.createUserWithCredentials.useMutation();
 	const { data: customRoles } = api.customRole.all.useQuery();
 	const { data: activeOrganization } = api.organization.active.useQuery();
+	const { data: olympe } = api.olympe.me.useQuery();
+	const olympeClient = !!olympe?.multiTenant && !olympe.isOperator;
+	const platformEmail =
+		olympeClient && olympe && "invitationEmail" in olympe
+			? !!olympe.invitationEmail
+			: false;
+	const invitationOnly = !!isCloud || olympeClient;
 	const [error, setError] = useState<string | null>(null);
 
 	const form = useForm<AddInvitation>({
@@ -116,6 +125,7 @@ export const AddInvitation = () => {
 			email: "",
 			role: "member",
 			notificationId: "",
+			projectIds: [],
 			password: "",
 			confirmPassword: "",
 		},
@@ -123,6 +133,10 @@ export const AddInvitation = () => {
 	});
 
 	const mode = form.watch("mode");
+	const role = form.watch("role");
+	const { data: projects } = api.project.all.useQuery(undefined, {
+		enabled: open,
+	});
 
 	useEffect(() => {
 		if (!open) {
@@ -132,10 +146,10 @@ export const AddInvitation = () => {
 	}, [open, form, form.reset]);
 
 	useEffect(() => {
-		if (isCloud && form.getValues("mode") === "credentials") {
+		if (invitationOnly && form.getValues("mode") === "credentials") {
 			form.setValue("mode", "invitation");
 		}
-	}, [form, isCloud]);
+	}, [form, invitationOnly]);
 
 	useEffect(() => {
 		if (
@@ -163,9 +177,12 @@ export const AddInvitation = () => {
 				const result = await inviteMember({
 					email: data.email.toLowerCase(),
 					role: data.role,
+					projectIds: data.role === "member" ? data.projectIds : undefined,
 				});
 
-				if (!isCloud && data.notificationId) {
+				if (result?.emailSent) {
+					toast.success("Invitation envoyée par e-mail");
+				} else if (!isCloud && data.notificationId) {
 					await sendInvitation({
 						invitationId: result!.id,
 						notificationId: data.notificationId || "",
@@ -176,6 +193,11 @@ export const AddInvitation = () => {
 						.catch((error: any) => {
 							toast.error(error.message);
 						});
+				} else if (olympeClient) {
+					toast.success("Invitation créée", {
+						description:
+							"Copiez son lien depuis les invitations en attente pour l'envoyer.",
+					});
 				} else {
 					toast.success("Invitation created");
 				}
@@ -219,7 +241,7 @@ export const AddInvitation = () => {
 						onSubmit={form.handleSubmit(onSubmit)}
 						className="grid w-full gap-4 "
 					>
-						{!isCloud && (
+						{!invitationOnly && (
 							<FormField
 								control={form.control}
 								name="mode"
@@ -307,7 +329,74 @@ export const AddInvitation = () => {
 							}}
 						/>
 
-						{!isCloud && mode === "invitation" && (
+						{mode === "invitation" && role === "member" && (
+							<FormField
+								control={form.control}
+								name="projectIds"
+								render={({ field }) => {
+									const selected = field.value ?? [];
+									return (
+										<FormItem data-no-translate>
+											<FormLabel>Projets accessibles</FormLabel>
+											{projects?.length ? (
+												<div className="grid max-h-48 gap-2 overflow-y-auto rounded-lg border p-3 sm:grid-cols-2">
+													{projects.map((project) => {
+														const id = `invite-project-${project.projectId}`;
+														return (
+															<div
+																key={project.projectId}
+																className="flex items-center gap-2"
+															>
+																<Checkbox
+																	id={id}
+																	checked={selected.includes(project.projectId)}
+																	onCheckedChange={(checked) =>
+																		field.onChange(
+																			checked
+																				? [...selected, project.projectId]
+																				: selected.filter(
+																						(value) =>
+																							value !== project.projectId,
+																					),
+																		)
+																	}
+																/>
+																<label
+																	htmlFor={id}
+																	className="cursor-pointer truncate text-sm"
+																>
+																	{project.name}
+																</label>
+															</div>
+														);
+													})}
+												</div>
+											) : (
+												<p className="text-sm text-muted-foreground">
+													Aucun projet dans cet espace pour l'instant.
+												</p>
+											)}
+											<FormDescription>
+												Le membre aura accès à tous les services de ces projets,
+												y compris ceux ajoutés plus tard. Sans projet coché, il
+												ne verra aucun projet tant que vous ne lui en donnez pas
+												l'accès dans « Permissions ».
+											</FormDescription>
+											<FormMessage />
+										</FormItem>
+									);
+								}}
+							/>
+						)}
+
+						{platformEmail && (
+							<p className="text-sm text-muted-foreground" data-no-translate>
+								L'invitation sera envoyée par e-mail depuis Olympe. Elle est
+								valable 48 heures.
+							</p>
+						)}
+
+						{!isCloud && !platformEmail && mode === "invitation" && (
 							<FormField
 								control={form.control}
 								name="notificationId"
@@ -348,7 +437,7 @@ export const AddInvitation = () => {
 							/>
 						)}
 
-						{!isCloud && mode === "credentials" && (
+						{!invitationOnly && mode === "credentials" && (
 							<>
 								<FormField
 									control={form.control}

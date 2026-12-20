@@ -173,6 +173,10 @@ const BLOCKED_PATHS = new Set([
 	"server.updateBuildsConcurrency",
 	"user.getServerMetrics",
 	"user.getMetricsToken",
+	// Creating an account with a password chosen by someone else skips the
+	// member quota and lets a client claim an address its owner never
+	// confirmed: clients invite instead.
+	"user.createUserWithCredentials",
 ]);
 
 // Routers whose inputs carry URLs or hosts the panel itself will contact.
