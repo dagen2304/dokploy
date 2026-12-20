@@ -143,6 +143,7 @@ export const olympeRouter = createTRPCRouter({
 		return {
 			multiTenant: true,
 			isOperator: false,
+			invitationEmail: config.emailConfigured,
 			email,
 			mustVerifyEmail:
 				config.emailVerificationRequired &&

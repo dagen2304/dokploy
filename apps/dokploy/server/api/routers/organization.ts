@@ -1,10 +1,14 @@
 import { db } from "@dokploy/server/db";
 import {
 	deleteOrganization,
+	getDokployUrl,
 	hasValidLicense,
 	IS_CLOUD,
 	sendInvitationEmail,
 } from "@dokploy/server/index";
+import { getOlympeConfig } from "@dokploy/server/services/olympe/config";
+import { sendOlympeInvitationEmail } from "@dokploy/server/services/olympe/invitations";
+import { isClientOrganization } from "@dokploy/server/services/olympe/tenancy";
 import { TRPCError } from "@trpc/server";
 import { and, desc, eq, exists } from "drizzle-orm";
 import { nanoid } from "nanoid";
@@ -415,6 +419,29 @@ export const organizationRouter = createTRPCRouter({
 				});
 			}
 
+			let emailSent = false;
+			if (
+				!IS_CLOUD &&
+				created &&
+				isClientOrganization(orgId) &&
+				getOlympeConfig().emailConfigured
+			) {
+				const org = await db.query.organization.findFirst({
+					where: eq(organization.id, orgId),
+				});
+				emailSent = await sendOlympeInvitationEmail({
+					email,
+					organizationName: org?.name || "Olympe",
+					inviterName: ctx.user.name?.trim() || ctx.user.email,
+					role: input.role,
+					link: `${await getDokployUrl()}/invitation?token=${created.id}`,
+				})
+					.then(() => true)
+					.catch((error) => {
+						console.error("[olympe] invitation email", error);
+						return false;
+					});
+			}
 			await audit(ctx, {
 				action: "create",
 				resourceType: "organization",
@@ -422,7 +449,7 @@ export const organizationRouter = createTRPCRouter({
 				resourceName: email,
 				metadata: { type: "inviteMember", role: input.role },
 			});
-			return created;
+			return created ? { ...created, emailSent } : created;
 		}),
 
 	allInvitations: withPermission("member", "create").query(async ({ ctx }) => {

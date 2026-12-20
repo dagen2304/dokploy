@@ -19,7 +19,7 @@ import {
 	redis,
 } from "@dokploy/server/db/schema";
 import { TRPCError } from "@trpc/server";
-import { and, count, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, count, eq, gt, inArray, ne, sql } from "drizzle-orm";
 import { getOlympeConfig } from "./config";
 import { getTenant } from "./tenants";
 
@@ -230,6 +230,7 @@ export const getOrganizationUsage = async (
 			and(
 				eq(invitation.organizationId, organizationId),
 				eq(invitation.status, "pending"),
+				gt(invitation.expiresAt, new Date()),
 			),
 		);
 

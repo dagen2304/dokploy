@@ -108,6 +108,13 @@ export const AddInvitation = () => {
 		api.user.createUserWithCredentials.useMutation();
 	const { data: customRoles } = api.customRole.all.useQuery();
 	const { data: activeOrganization } = api.organization.active.useQuery();
+	const { data: olympe } = api.olympe.me.useQuery();
+	const olympeClient = !!olympe?.multiTenant && !olympe.isOperator;
+	const platformEmail =
+		olympeClient && !!olympe && "invitationEmail" in olympe
+			? !!olympe.invitationEmail
+			: false;
+	const invitationOnly = !!isCloud || olympeClient;
 	const [error, setError] = useState<string | null>(null);
 
 	const form = useForm<AddInvitation>({
@@ -132,10 +139,10 @@ export const AddInvitation = () => {
 	}, [open, form, form.reset]);
 
 	useEffect(() => {
-		if (isCloud && form.getValues("mode") === "credentials") {
+		if (invitationOnly && form.getValues("mode") === "credentials") {
 			form.setValue("mode", "invitation");
 		}
-	}, [form, isCloud]);
+	}, [form, invitationOnly]);
 
 	useEffect(() => {
 		if (
@@ -165,7 +172,9 @@ export const AddInvitation = () => {
 					role: data.role,
 				});
 
-				if (!isCloud && data.notificationId) {
+				if (result?.emailSent) {
+					toast.success("Invitation envoyée par e-mail");
+				} else if (!isCloud && data.notificationId) {
 					await sendInvitation({
 						invitationId: result!.id,
 						notificationId: data.notificationId || "",
@@ -176,6 +185,11 @@ export const AddInvitation = () => {
 						.catch((error: any) => {
 							toast.error(error.message);
 						});
+				} else if (olympeClient) {
+					toast.success("Invitation créée", {
+						description:
+							"Copiez son lien depuis les invitations en attente pour l'envoyer.",
+					});
 				} else {
 					toast.success("Invitation created");
 				}
@@ -219,7 +233,7 @@ export const AddInvitation = () => {
 						onSubmit={form.handleSubmit(onSubmit)}
 						className="grid w-full gap-4 "
 					>
-						{!isCloud && (
+						{!invitationOnly && (
 							<FormField
 								control={form.control}
 								name="mode"
@@ -307,7 +321,14 @@ export const AddInvitation = () => {
 							}}
 						/>
 
-						{!isCloud && mode === "invitation" && (
+						{platformEmail && (
+							<p className="text-sm text-muted-foreground" data-no-translate>
+								L'invitation sera envoyée par e-mail depuis Olympe. Elle est
+								valable 48 heures.
+							</p>
+						)}
+
+						{!isCloud && !platformEmail && mode === "invitation" && (
 							<FormField
 								control={form.control}
 								name="notificationId"
@@ -348,7 +369,7 @@ export const AddInvitation = () => {
 							/>
 						)}
 
-						{!isCloud && mode === "credentials" && (
+						{!invitationOnly && mode === "credentials" && (
 							<>
 								<FormField
 									control={form.control}
