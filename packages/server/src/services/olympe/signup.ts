@@ -3,6 +3,7 @@ import { member, olympeSignup, organization } from "@dokploy/server/db/schema";
 import { sendEmail } from "@dokploy/server/verification/send-verification-email";
 import { and, count, eq, gte } from "drizzle-orm";
 import { getOlympeConfig } from "./config";
+import { escapeHtml, originOf, renderOlympeEmail } from "./email-layout";
 import { ensureTenantNetwork } from "./network";
 import { SIGNUP_REFUSALS } from "./signup-messages";
 import { getTenant } from "./tenants";
@@ -171,14 +172,19 @@ export const sendOlympeVerificationEmail = async (
 	user: { name?: string | null; email: string },
 	url: string,
 ) => {
-	const name = user.name?.trim() || "";
+	const name = escapeHtml(user.name?.trim() || "");
 	await sendEmail({
 		email: user.email,
 		subject: "Olympe — confirmez votre adresse e-mail",
-		text: `<p>Bonjour ${name},</p>
-<p>Bienvenue sur Olympe ! Confirmez votre adresse e-mail pour pouvoir déployer vos applications :</p>
-<p><a href="${url}">Confirmer mon adresse e-mail</a></p>
-<p>Si vous n'avez pas créé de compte, ignorez ce message.</p>`,
+		text: renderOlympeEmail({
+			baseUrl: originOf(url),
+			title: "Confirmez votre adresse e-mail",
+			preheader: "Une dernière étape avant de déployer vos applications.",
+			body: `<p style="margin:0 0 12px;">Bonjour ${name},</p>
+<p style="margin:0;">Bienvenue sur Olympe ! Confirmez votre adresse e-mail pour pouvoir déployer vos applications.</p>`,
+			action: { label: "Confirmer mon adresse", url },
+			note: "Si vous n'avez pas créé de compte, ignorez ce message.",
+		}),
 	});
 };
 
@@ -186,14 +192,18 @@ export const sendOlympePasswordResetEmail = async (
 	user: { name?: string | null; email: string },
 	url: string,
 ) => {
-	const name = user.name?.trim() || "";
+	const name = escapeHtml(user.name?.trim() || "");
 	await sendEmail({
 		email: user.email,
 		subject: "Olympe — réinitialisation de votre mot de passe",
-		text: `<p>Bonjour ${name},</p>
-<p>Vous avez demandé à réinitialiser le mot de passe de votre compte Olympe :</p>
-<p><a href="${url}">Choisir un nouveau mot de passe</a></p>
-<p>Ce lien est valable une heure. Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe actuel reste valable.</p>`,
+		text: renderOlympeEmail({
+			baseUrl: originOf(url),
+			title: "Choisissez un nouveau mot de passe",
+			body: `<p style="margin:0 0 12px;">Bonjour ${name},</p>
+<p style="margin:0;">Vous avez demandé à réinitialiser le mot de passe de votre compte Olympe.</p>`,
+			action: { label: "Choisir un nouveau mot de passe", url },
+			note: "Ce lien est valable une heure. Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe actuel reste valable.",
+		}),
 	});
 };
 

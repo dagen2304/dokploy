@@ -1,3 +1,4 @@
+import { renderOlympeEmail } from "@dokploy/server/services/olympe/email-layout";
 import { evaluateTenantRequest } from "@dokploy/server/services/olympe/guard";
 import { invitationEmail } from "@dokploy/server/services/olympe/invitations";
 import { needsProjectMemberSync } from "@dokploy/server/services/olympe/project-members";
@@ -15,9 +16,10 @@ describe("invitation email", () => {
 		expect(html).toContain(
 			"Awa vous invite à rejoindre l'espace <strong>Espace de Awa</strong> sur Olympe, en tant que administrateur.",
 		);
-		expect(html).toContain(
-			'<a href="https://panel.ktc-org.com/invitation?token=abc">Accepter l\'invitation</a>',
+		expect(html).toMatch(
+			/<a href="https:\/\/panel\.ktc-org\.com\/invitation\?token=abc"[^>]*>Accepter l&#39;invitation<\/a>/,
 		);
+		expect(html).toContain('src="https://panel.ktc-org.com/olympe-logo.png"');
 		expect(html).toContain("valable 48 heures");
 		expect(html).not.toContain("Dokploy");
 	});
@@ -29,7 +31,7 @@ describe("invitation email", () => {
 			role: "member",
 			link: "https://panel.ktc-org.com/invitation?token=abc",
 		});
-		expect(html).not.toContain("<img");
+		expect(html).not.toContain("<img src=x");
 		expect(html).not.toContain("<script>");
 		expect(html).toContain("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;");
 		expect(html).toContain("en tant que membre");
@@ -107,5 +109,27 @@ describe("project-scoped invitations", () => {
 		]) {
 			expect(needsProjectMemberSync(path)).toBe(false);
 		}
+	});
+});
+
+describe("Olympe email layout", () => {
+	it("carries the brand and escapes the title, note and link", () => {
+		const html = renderOlympeEmail({
+			baseUrl: "https://panel.ktc-org.com/",
+			title: "Échéance <dépassée>",
+			body: "<p>corps</p>",
+			action: { label: "Payer", url: 'https://panel.ktc-org.com/x?a="b"' },
+			note: "<i>note</i>",
+		});
+		expect(html).toContain('<html lang="fr">');
+		expect(html).toContain("https://panel.ktc-org.com/olympe-logo.png");
+		expect(html).toContain("border-top:4px solid #FF7A00");
+		expect(html).toContain("Échéance &lt;dépassée&gt;");
+		expect(html).toContain("&lt;i&gt;note&lt;/i&gt;");
+		expect(html).toContain(
+			'href="https://panel.ktc-org.com/x?a=&quot;b&quot;"',
+		);
+		expect(html).toContain("<p>corps</p>");
+		expect(html).not.toMatch(/dokploy/i);
 	});
 });
