@@ -1,3 +1,4 @@
+import { getDokployUrl } from "@dokploy/server/services/admin";
 import {
 	execAsync,
 	execAsyncRemote,
@@ -5,6 +6,7 @@ import {
 import { sendEmail } from "@dokploy/server/verification/send-verification-email";
 import { notifyOwners } from "./billing";
 import { getOlympeConfig } from "./config";
+import { escapeHtml, renderOlympeEmail } from "./email-layout";
 import { tenantServerId } from "./placement";
 
 type Env = Record<string, string | undefined>;
@@ -24,9 +26,6 @@ export const getAlertConfig = (env: Env = process.env) => ({
 	ramPercent: percent(env.OLYMPE_ALERT_RAM_PERCENT, 85),
 	queueMinutes: Number.parseInt(env.OLYMPE_ALERT_QUEUE_MIN ?? "", 10) || 5,
 });
-
-const escapeHtml = (value: string) =>
-	value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 export type ChannelResult = "envoyé" | "non configuré" | `échec : ${string}`;
 
@@ -59,20 +58,38 @@ const sendTelegram = async (text: string): Promise<ChannelResult> => {
 	}
 };
 
+const OPERATOR_PATH = "/dashboard/olympe";
+
 const sendOperatorEmail = async (
 	subject: string,
 	lines: string[],
 ): Promise<ChannelResult> => {
 	if (!process.env.SMTP_SERVER) return "non configuré";
-	const html = `<p>${lines.map(escapeHtml).join("<br>")}</p>`;
+	const html = `<p style="margin:0;">${lines.map(escapeHtml).join("<br>")}</p>`;
 	const { email } = getAlertConfig();
 	try {
 		if (email) {
-			await sendEmail({ email, subject: `Olympe — ${subject}`, text: html });
+			const baseUrl = await getDokployUrl();
+			await sendEmail({
+				email,
+				subject: `Olympe — ${subject}`,
+				text: renderOlympeEmail({
+					baseUrl,
+					title: subject.charAt(0).toUpperCase() + subject.slice(1),
+					body: html,
+					action: {
+						label: "Ouvrir la page opérateur",
+						url: `${baseUrl}${OPERATOR_PATH}`,
+					},
+				}),
+			});
 		} else {
 			const { operatorOrgId } = getOlympeConfig();
 			if (!operatorOrgId) return "non configuré";
-			await notifyOwners(operatorOrgId, subject, html);
+			await notifyOwners(operatorOrgId, subject, html, {
+				label: "Ouvrir la page opérateur",
+				path: OPERATOR_PATH,
+			});
 		}
 		return "envoyé";
 	} catch (error) {

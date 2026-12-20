@@ -16,7 +16,6 @@ import {
 	getWebServerSettings,
 	IS_CLOUD,
 	removeUserById,
-	renderInvitationEmail,
 	sendAccountDeletionCodeEmail,
 	sendEmailNotification,
 	sendResendNotification,
@@ -36,6 +35,8 @@ import {
 	user,
 } from "@dokploy/server/db/schema";
 import { providerFetch } from "@dokploy/server/services/logs-and-metrics/provider-fetch";
+import { invitationEmail } from "@dokploy/server/services/olympe/invitations";
+import { invitationProjectNames } from "@dokploy/server/services/olympe/project-members";
 import {
 	checkPermission,
 	hasPermission,
@@ -907,6 +908,15 @@ export const userRouter = createTRPCRouter({
 			const currentInvitation = await db.query.invitation.findFirst({
 				where: eq(invitation.id, input.invitationId),
 			});
+			if (
+				!currentInvitation ||
+				currentInvitation.organizationId !== ctx.session.activeOrganizationId
+			) {
+				throw new TRPCError({
+					code: "NOT_FOUND",
+					message: "Invitation not found",
+				});
+			}
 
 			if (!email && !resend) {
 				throw new TRPCError({
@@ -928,11 +938,13 @@ export const userRouter = createTRPCRouter({
 			try {
 				const toEmail = currentInvitation?.email || "";
 				const orgName = organization?.name || "organization";
-				const subject = `You've been invited to join ${orgName} on Dokploy`;
-				const html = await renderInvitationEmail({
-					email: toEmail,
-					inviteLink,
+				const projectNames = await invitationProjectNames([input.invitationId]);
+				const { subject, html } = invitationEmail({
 					organizationName: orgName,
+					inviterName: ctx.user.name?.trim() || ctx.user.email,
+					role: currentInvitation.role ?? "member",
+					link: inviteLink,
+					projectNames: projectNames.get(input.invitationId) ?? [],
 				});
 
 				if (email) {

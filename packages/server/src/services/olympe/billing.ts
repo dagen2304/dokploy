@@ -7,11 +7,13 @@ import {
 	organization,
 	user,
 } from "@dokploy/server/db/schema";
+import { getDokployUrl } from "@dokploy/server/services/admin";
 import { sendEmail } from "@dokploy/server/verification/send-verification-email";
 import { TRPCError } from "@trpc/server";
 import { and, count, desc, eq, isNotNull } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { getOlympeConfig } from "./config";
+import { renderOlympeEmail } from "./email-layout";
 import { getOrganizationUsage, type OrganizationUsage } from "./quotas";
 import { resumeOrganization, suspendOrganization } from "./suspension";
 import {
@@ -308,15 +310,27 @@ const ownerEmails = async (organizationId: string) => {
 	return rows.map((row) => row.email);
 };
 
+const BILLING_PATH = "/dashboard/settings/billing";
+
 export const notifyOwners = async (
 	organizationId: string,
 	subject: string,
 	html: string,
+	action?: { label: string; path: string },
 ) => {
 	if (!process.env.SMTP_SERVER) return;
+	const baseUrl = await getDokployUrl();
+	const text = renderOlympeEmail({
+		baseUrl,
+		title: subject.charAt(0).toUpperCase() + subject.slice(1),
+		body: html,
+		action: action
+			? { label: action.label, url: `${baseUrl}${action.path}` }
+			: undefined,
+	});
 	for (const email of await ownerEmails(organizationId)) {
 		try {
-			await sendEmail({ email, subject: `Olympe — ${subject}`, text: html });
+			await sendEmail({ email, subject: `Olympe — ${subject}`, text });
 		} catch (error) {
 			console.error(`[olympe] email to ${email} failed`, error);
 		}
@@ -397,6 +411,7 @@ export const runBillingCycle = async (now = new Date()) => {
 					`votre forfait se termine dans ${action.days} jour${action.days > 1 ? "s" : ""}`,
 					`<p>Votre forfait <b>${tenant.plan.name}</b> se termine le <b>${formatDate(tenant.currentPeriodEnd)}</b>.</p>
 <p>Renouvelez-le depuis la page Facturation de votre espace pour que vos applications restent en ligne.</p>`,
+					{ label: "Renouveler mon forfait", path: BILLING_PATH },
 				);
 			} else if (action.type === "past_due") {
 				await updateTenant(tenant.organizationId, { status: "past_due" });
@@ -405,6 +420,7 @@ export const runBillingCycle = async (now = new Date()) => {
 					"échéance dépassée",
 					`<p>Votre forfait <b>${tenant.plan.name}</b> est arrivé à échéance le ${formatDate(tenant.currentPeriodEnd)}.</p>
 <p>Vos applications restent en ligne encore <b>${config.graceDays} jours</b>. Sans paiement, elles seront ensuite mises en pause ; vos données seront conservées.</p>`,
+					{ label: "Payer mon forfait", path: BILLING_PATH },
 				);
 			} else if (action.type === "warn_deletion") {
 				await updateTenant(tenant.organizationId, {
